@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .neon-red-ring { filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.65)); }
+    .panel-card {
+      background: linear-gradient(180deg, rgba(17, 26, 46, 0.96) 0%, rgba(11, 18, 33, 0.98) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .panel-subcard {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+  </style>
+</head>
+<body class="bg-[#070d19] text-slate-100 antialiased p-2.5 md:p-3.5 m-0 select-none">
+  <div class="max-w-[1400px] mx-auto space-y-3">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="panel-card rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo: Pulse Waveform + CrowdPulse + SurgeSense AI -->
+      <div class="flex items-center gap-3">
+        <svg class="w-9 h-9 text-sky-400" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h7l3.5-10 5 20 4.5-14 3.5 8 2.5-4H37" />
+        </svg>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl font-extrabold tracking-tight">
+              <span class="text-white">Crowd</span><span class="text-sky-400">Pulse</span>
+            </span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+              SurgeSense AI Engine
+            </span>
+          </div>
+          <div class="text-xs text-slate-400">Real-Time Crowd Risk Monitoring &amp; Stampede Prevention System</div>
+        </div>
+      </div>
+
+      <!-- Center Navigation Tabs -->
+      <nav class="flex items-center gap-1 bg-[#091020] p-1 rounded-xl border border-slate-800 text-xs">
+        <button data-tab="dashboard" class="top-tab px-3.5 py-1.5 rounded-lg font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 flex items-center gap-1.5 transition">
+          <span>🏠</span> <span>Dashboard</span>
+        </button>
+        <button data-tab="analytics" class="top-tab px-3.5 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition">
+          <span>📊</span> <span>Analytics</span>
+        </button>
+        <button data-tab="zones" class="top-tab px-3.5 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition">
+          <span>⊞</span> <span>Zone Analysis</span>
+        </button>
+        <button data-tab="alerts" class="top-tab px-3.5 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition">
+          <span>🔔</span> <span>Alerts</span>
+          <span id="alertCountPill" class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white font-bold text-xs">2</span>
+        </button>
+        <button data-tab="history" class="top-tab px-3.5 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition">
+          <span>🕒</span> <span>Site Memory</span>
+        </button>
+      </nav>
+
+      <!-- Right Live Monitoring Status + Clock -->
+      <div class="flex items-center gap-3 text-xs">
+        <div class="px-3 py-1.5 rounded-lg bg-[#091020] border border-slate-800">
+          <div class="flex items-center gap-1.5 text-emerald-400 font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span>Live Monitoring</span>
+          </div>
+          <div id="liveClock" class="text-slate-400 font-mono mt-0.5">Nov 30, 2026 &nbsp;19:35:12</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN 12-COL COMMAND GRID -->
+    <div class="grid grid-cols-12 gap-3 items-stretch">
+
+      <!-- LEFT COLUMN (3 Cols): Overall Risk Status + Key Metrics + Guard Action -->
+      <div class="col-span-12 lg:col-span-3 flex flex-col justify-between gap-3">
+
+        <!-- Overall Risk Status Card with Neon Circular Ring -->
+        <div class="panel-card rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-slate-200">Overall Risk Status</span>
+            <span class="text-xs font-mono text-indigo-300">SurgeSense AI</span>
+          </div>
+
+          <!-- Circular SVG Gauge -->
+          <div class="flex justify-center py-1">
+            <div class="relative w-36 h-36 flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90 neon-red-ring" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="48" stroke="rgba(148,163,184,0.14)" stroke-width="10" fill="none" />
+                <circle id="gaugeArc" cx="60" cy="60" r="48" stroke="#ef4444" stroke-width="10" stroke-linecap="round"
+                  stroke-dasharray="301.6" stroke-dashoffset="66.3" fill="none" class="transition-all duration-500" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="overallScoreText" class="text-4xl font-extrabold text-rose-500 font-mono">78</span>
+                <span class="text-xs text-slate-400 font-mono">/ 100</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- High Risk Alert Box + Interactive Guard Dispatch -->
+          <div id="riskAlertBox" class="rounded-lg p-3 bg-rose-950/50 border border-rose-500/40 space-y-2 text-xs">
+            <div class="flex items-center gap-1.5 font-bold text-rose-400">
+              <span>⚠️</span> <span id="overallRiskLabel">HIGH RISK</span>
+            </div>
+            <p id="overallAlertMsg" class="text-slate-300 leading-relaxed">
+              Rapid crowd accumulation in <strong>Zone 5 (Gate)</strong> matching historical bottleneck. Deploy 4 guards &amp; open Exit Zone 6.
+            </p>
+            <button id="dispatchGuardBtn" class="w-full py-1.5 px-3 rounded-lg font-bold text-white bg-gradient-to-r from-rose-600 to-orange-500 hover:opacity-95 transition shadow">
+              ⚡ Dispatch 4 Guards to Zone 5
+            </button>
+          </div>
+        </div>
+
+        <!-- Key Metrics (Overall) Card -->
+        <div class="panel-card rounded-xl p-4 flex-1 flex flex-col justify-between space-y-2.5 text-xs">
+          <div class="text-sm font-bold text-slate-200">Key Metrics (Overall)</div>
+
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-800/80">
+            <div class="flex items-center gap-2.5">
+              <span class="text-sky-400 text-base">👥</span>
+              <div>
+                <div class="text-slate-400">Occupancy</div>
+                <div id="overallOcc" class="text-base font-bold text-white font-mono">68%</div>
+              </div>
+            </div>
+            <span class="text-rose-400 font-mono font-semibold">↑ +12%</span>
+          </div>
+
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-800/80">
+            <div class="flex items-center gap-2.5">
+              <span class="text-sky-400 text-base">📈</span>
+              <div>
+                <div class="text-slate-400">Growth Rate</div>
+                <div id="overallGrowth" class="text-base font-bold text-white font-mono">14% / min</div>
+              </div>
+            </div>
+            <span class="text-rose-400 font-mono font-semibold">↑ +8%</span>
+          </div>
+
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-800/80">
+            <div class="flex items-center gap-2.5">
+              <span class="text-sky-400 text-base">🏃</span>
+              <div>
+                <div class="text-slate-400">Movement Speed</div>
+                <div id="overallSpeed" class="text-base font-bold text-white font-mono">1.8 px/frame</div>
+              </div>
+            </div>
+            <span class="text-amber-400 font-mono font-semibold">↓ Stalling</span>
+          </div>
+
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-800/80">
+            <div class="flex items-center gap-2.5">
+              <span class="text-rose-400 text-base">⚠️</span>
+              <div>
+                <div class="text-slate-400">Bottleneck Areas</div>
+                <div id="overallBottlenecks" class="text-sm font-bold text-white">1 Detected (Past Match)</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <div class="flex items-center gap-2.5">
+              <span class="text-sky-400 text-base">🕒</span>
+              <div>
+                <div class="text-slate-400">Estimated Time to Critical</div>
+                <div id="overallTTC" class="text-base font-bold text-amber-300 font-mono">~ 4 minutes</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER + RIGHT AREA (9 Cols) -->
+      <div class="col-span-12 lg:col-span-9 flex flex-col justify-between gap-3">
+
+        <!-- TOP SPLIT: Live 6-Zone Perspective Video Feed (7 Cols) + Zone Risk Overview Table (5 Cols) -->
+        <div class="grid grid-cols-12 gap-3 items-stretch">
+
+          <!-- Perspective CCTV 6-Zone Video Feed -->
+          <div class="col-span-12 xl:col-span-7 panel-card rounded-xl p-3 flex flex-col justify-between space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 font-bold text-slate-200">
+                <span class="text-sky-400">📹</span>
+                <span>Live Camera Footage</span>
+                <button id="toggleHistBtn" class="ml-1 px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30 font-medium hover:bg-amber-500/25 transition">
+                  Past Choke Memory
+                </button>
+                <button id="webcamBtn" class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30 font-medium hover:bg-sky-500/25 transition">
+                  Try Live Webcam
+                </button>
+              </div>
+              <span id="camSourceLabel" class="text-slate-400 font-mono">Camera 1 - Main Entrance</span>
+            </div>
+
+            <div class="relative rounded-lg overflow-hidden border border-slate-800">
+              <video id="webcamVideo" autoplay playsinline muted class="hidden"></video>
+              <canvas id="cctvCanvas" width="620" height="290" class="w-full block cursor-pointer"></canvas>
+            </div>
+          </div>
+
+          <!-- Zone Risk Overview Table -->
+          <div class="col-span-12 xl:col-span-5 panel-card rounded-xl p-3 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-bold text-slate-200">Zone Risk Overview</span>
+              <span class="text-xs text-slate-400">Click row to inspect</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="text-slate-400 border-b border-slate-800">
+                    <th class="py-1.5 font-medium">Zone</th>
+                    <th class="py-1.5 font-medium">Occupancy</th>
+                    <th class="py-1.5 font-medium">Growth</th>
+                    <th class="py-1.5 font-medium text-right">Risk Level</th>
+                  </tr>
+                </thead>
+                <tbody id="zoneTableBody"></tbody>
+              </table>
+            </div>
+            <!-- Historical Maintenance Note -->
+            <div id="maintCallout" class="mt-2 p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200">
+              🔧 <strong>Maintenance (Zone 5):</strong> Past CCTV logs show chronic turnstile pinch — widen gate lane by 1.2m.
+            </div>
+          </div>
+        </div>
+
+        <!-- MIDDLE SPLIT: Real-Time Metrics (Selected Zone) + Processed View (Foreground Mask & Optical Flow) -->
+        <div class="grid grid-cols-12 gap-3 items-stretch">
+
+          <!-- Selected Zone Metrics -->
+          <div class="col-span-12 xl:col-span-7 panel-card rounded-xl p-3 flex flex-col justify-between space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-sm font-bold text-slate-200">Real-Time Metrics (Selected Zone)</span>
+              <select id="zoneSelect" class="bg-[#091020] text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-medium outline-none"></select>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div class="panel-subcard rounded-lg p-2.5 space-y-1.5">
+                <div class="text-slate-400 flex items-center gap-1"><span>👥</span> <span>Occupancy</span></div>
+                <div id="selOcc" class="text-xl font-extrabold text-white font-mono">82%</div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="selOccBar" class="h-full bg-rose-500 rounded-full transition-all" style="width:82%"></div>
+                </div>
+              </div>
+
+              <div class="panel-subcard rounded-lg p-2.5 space-y-1.5">
+                <div class="text-slate-400 flex items-center gap-1"><span>📈</span> <span>Growth Rate</span></div>
+                <div id="selGrowth" class="text-xl font-extrabold text-white font-mono">18% / min</div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="selGrowthBar" class="h-full bg-rose-500 rounded-full transition-all" style="width:78%"></div>
+                </div>
+              </div>
+
+              <div class="panel-subcard rounded-lg p-2.5 space-y-1.5">
+                <div class="text-slate-400 flex items-center gap-1"><span>🏃</span> <span>Movement Speed</span></div>
+                <div id="selSpeed" class="text-xl font-extrabold text-white font-mono">2.1 <span class="text-xs font-normal text-slate-400">px/fr</span></div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="selSpeedBar" class="h-full bg-sky-400 rounded-full transition-all" style="width:55%"></div>
+                </div>
+              </div>
+
+              <div class="panel-subcard rounded-lg p-2.5 space-y-1.5">
+                <div class="text-slate-400 flex items-center gap-1"><span>⚠️</span> <span>Bottleneck</span></div>
+                <div id="selBottle" class="text-xl font-extrabold text-rose-400 font-mono">Yes</div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="selBottleBar" class="h-full bg-rose-500 rounded-full transition-all" style="width:92%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Processed View (Selected Zone): Thermal Heatmap + Foreground Mask + Optical Flow -->
+          <div class="col-span-12 xl:col-span-5 panel-card rounded-xl p-3 flex flex-col justify-between space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span id="procTitle" class="text-sm font-bold text-slate-200">Processed Sensors (Zone 5)</span>
+              <span class="text-slate-400 font-mono">SurgeSense Vision</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="space-y-1">
+                <div class="text-xs text-slate-400 truncate">Thermal Heatmap</div>
+                <canvas id="heatMiniCanvas" width="145" height="92" class="w-full rounded border border-slate-800 block"></canvas>
+              </div>
+              <div class="space-y-1">
+                <div class="text-xs text-slate-400 truncate">B&amp;W Mask</div>
+                <canvas id="maskCanvas" width="145" height="92" class="w-full rounded border border-slate-800 block"></canvas>
+              </div>
+              <div class="space-y-1">
+                <div class="text-xs text-slate-400 truncate">Optical Flow</div>
+                <canvas id="flowCanvas" width="145" height="92" class="w-full rounded border border-slate-800 block"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM ROW: 3 Glowing Area Trend Charts -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="panel-card rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span id="chart1Title" class="font-bold text-slate-200">🔴 Occupancy Trend (Zone 5)</span>
+              <span id="chart1Pill" class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 font-mono font-bold">82%</span>
+            </div>
+            <canvas id="occChart" width="320" height="115" class="w-full block"></canvas>
+          </div>
+
+          <div class="panel-card rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span id="chart2Title" class="font-bold text-slate-200">🔵 Movement Trend (Zone 5)</span>
+              <span id="chart2Pill" class="px-2 py-0.5 rounded bg-sky-500/25 text-sky-300 font-mono font-bold">2.1</span>
+            </div>
+            <canvas id="movChart" width="320" height="115" class="w-full block"></canvas>
+          </div>
+
+          <div class="panel-card rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span id="chart3Title" class="font-bold text-slate-200">🟣 Risk Score Trend (Zone 5)</span>
+              <span id="chart3Pill" class="px-2 py-0.5 rounded bg-purple-500/25 text-purple-300 font-mono font-bold">82</span>
+            </div>
+            <canvas id="riskChart" width="320" height="115" class="w-full block"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 6 Perspective Trapezoidal Zones matching the reference concourse camera view
+    const zones = [
+      {
+        id: 0, name: 'Zone 1', sub: 'Entrance', occ: 45, growth: '+5%/min', growthNum: 5, speed: 2.6, risk: 'MODERATE', score: 48, bottle: 'No',
+        color: '#eab308', fill: 'rgba(34, 197, 94, 0.20)', stroke: '#4ade80',
+        poly: [[135, 62], [258, 62], [235, 145], [88, 145]],
+        maint: 'Zone 1 (Entrance): Entry flow steady; keep queuing lanes separated from ticket kiosk.',
+        occSeries: [22, 26, 30, 33, 36, 39, 41, 43, 45, 46],
+        movSeries: [2.8, 2.7, 2.7, 2.6, 2.6, 2.5, 2.6, 2.6, 2.6, 2.5],
+        riskSeries: [24, 28, 31, 35, 38, 41, 44, 46, 48, 49]
+      },
+      {
+        id: 1, name: 'Zone 2', sub: 'Main Walkway', occ: 62, growth: '+11%/min', growthNum: 11, speed: 2.2, risk: 'HIGH', score: 66, bottle: 'Forming',
+        color: '#f97316', fill: 'rgba(234, 179, 8, 0.24)', stroke: '#facc15',
+        poly: [[262, 62], [388, 62], [402, 145], [240, 145]],
+        maint: 'Zone 2 (Main Walkway): Central concourse feeds Zone 5 — install directional divider signs.',
+        occSeries: [30, 35, 39, 44, 48, 52, 56, 59, 62, 65],
+        movSeries: [2.9, 2.8, 2.6, 2.5, 2.4, 2.3, 2.3, 2.2, 2.2, 2.1],
+        riskSeries: [32, 37, 42, 47, 52, 56, 60, 63, 66, 68]
+      },
+      {
+        id: 2, name: 'Zone 3', sub: 'Open Area', occ: 28, growth: '+2%/min', growthNum: 2, speed: 3.1, risk: 'LOW', score: 25, bottle: 'No',
+        color: '#22c55e', fill: 'rgba(34, 197, 94, 0.20)', stroke: '#4ade80',
+        poly: [[392, 62], [510, 62], [556, 145], [407, 145]],
+        maint: 'Zone 3 (Open Area): High spare capacity — ideal safe diversion zone during Gate surges.',
+        occSeries: [18, 20, 21, 22, 24, 25, 26, 27, 28, 28],
+        movSeries: [3.0, 3.1, 3.0, 3.1, 3.2, 3.1, 3.1, 3.1, 3.1, 3.1],
+        riskSeries: [16, 18, 19, 20, 22, 23, 24, 24, 25, 25]
+      },
+      {
+        id: 3, name: 'Zone 4', sub: 'Staircase', occ: 76, growth: '+15%/min', growthNum: 15, speed: 1.6, risk: 'HIGH', score: 75, bottle: 'Yes',
+        color: '#fb7185', fill: 'rgba(249, 115, 22, 0.28)', stroke: '#fb923c',
+        poly: [[84, 150], [233, 150], [202, 268], [32, 268]],
+        maint: 'Zone 4 (Staircase): Recurrent stair-landing slowdown in 4 past events — add handrail divider.',
+        occSeries: [34, 40, 46, 52, 58, 63, 68, 72, 76, 79],
+        movSeries: [2.4, 2.3, 2.1, 2.0, 1.9, 1.8, 1.7, 1.7, 1.6, 1.5],
+        riskSeries: [35, 41, 47, 53, 59, 64, 69, 72, 75, 78]
+      },
+      {
+        id: 4, name: 'Zone 5', sub: 'Gate', occ: 82, growth: '+18%/min', growthNum: 18, speed: 2.1, risk: 'CRITICAL', score: 82, bottle: 'Yes',
+        color: '#ef4444', fill: 'rgba(239, 68, 68, 0.32)', stroke: '#ef4444',
+        poly: [[238, 150], [404, 150], [435, 268], [207, 268]],
+        maint: 'Zone 5 (Gate): Chronic bottleneck in 6/8 past CCTV logs — widen turnstile barrier by 1.2m.',
+        occSeries: [30, 38, 43, 49, 55, 62, 69, 76, 82, 85],
+        movSeries: [0.8, 1.0, 1.1, 1.3, 1.5, 1.6, 1.8, 2.0, 2.1, 2.2],
+        riskSeries: [32, 38, 44, 49, 56, 63, 70, 77, 82, 86]
+      },
+      {
+        id: 5, name: 'Zone 6', sub: 'Exit', occ: 37, growth: '+4%/min', growthNum: 4, speed: 2.9, risk: 'LOW', score: 31, bottle: 'No',
+        color: '#22c55e', fill: 'rgba(34, 197, 94, 0.20)', stroke: '#4ade80',
+        poly: [[409, 150], [558, 150], [602, 268], [440, 268]],
+        maint: 'Zone 6 (Exit): Auxiliary exit doors clear smoothly — unlock both wings during Zone 5 alerts.',
+        occSeries: [20, 22, 25, 27, 29, 31, 33, 35, 37, 38],
+        movSeries: [2.7, 2.8, 2.8, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 3.0],
+        riskSeries: [19, 21, 23, 25, 27, 28, 29, 30, 31, 32]
+      }
+    ];
+
+    let selectedZoneId = 4; // Default Zone 5 (Gate - Highest Risk)
+    let showPastMemory = false;
+    let dispatched = false;
+    let webcamActive = false;
+    const webcamVideo = document.getElementById('webcamVideo');
+
+    document.getElementById('webcamBtn').addEventListener('click', async function() {
+      if (!webcamActive) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          webcamVideo.srcObject = stream;
+          webcamActive = true;
+          this.textContent = 'Stop Live Webcam';
+          document.getElementById('camSourceLabel').textContent = 'Live Local Camera Feed';
+        } catch (err) {
+          this.textContent = 'Webcam Blocked';
+        }
+      } else {
+        const tracks = webcamVideo.srcObject ? webcamVideo.srcObject.getTracks() : [];
+        tracks.forEach(t => t.stop());
+        webcamActive = false;
+        this.textContent = 'Try Live Webcam';
+        document.getElementById('camSourceLabel').textContent = 'Camera 1 - Main Entrance';
+      }
+    });
+
+    // Populate dropdown
+    const selEl = document.getElementById('zoneSelect');
+    selEl.innerHTML = zones.map(z =>
+      `<option value="${z.id}" ${z.id === selectedZoneId ? 'selected' : ''}>${z.name} - ${z.sub}${z.id === 4 ? ' (Highest Risk)' : ''}</option>`
+    ).join('');
+    selEl.addEventListener('change', e => {
+      selectedZoneId = Number(e.target.value);
+      refreshDashboard();
+    });
+
+    // Generate realistic perspective concourse pedestrians inside each polygon
+    function sampleInQuad(poly, u, v) {
+      const topX = poly[0][0] + (poly[1][0] - poly[0][0]) * u;
+      const topY = poly[0][1] + (poly[1][1] - poly[0][1]) * u;
+      const botX = poly[3][0] + (poly[2][0] - poly[3][0]) * u;
+      const botY = poly[3][1] + (poly[2][1] - poly[3][1]) * u;
+      return [topX + (botX - topX) * v, topY + (botY - topY) * v];
+    }
+
+    let crowdAgents = [];
+    function initAgents() {
+      crowdAgents = [];
+      zones.forEach(z => {
+        const count = Math.round(z.occ * 0.62);
+        for (let i = 0; i < count; i++) {
+          crowdAgents.push({
+            zid: z.id,
+            u: 0.08 + Math.random() * 0.84,
+            v: 0.08 + Math.random() * 0.84,
+            du: (Math.random() - 0.5) * 0.004,
+            dv: (Math.random() - 0.46) * 0.004,
+            shirt: ['#cbd5e1', '#94a3b8', '#64748b', '#e2e8f0', '#475569', '#fca5a5', '#93c5fd'][i % 7]
+          });
+        }
+      });
+    }
+    initAgents();
+
+    const cctvCanvas = document.getElementById('cctvCanvas');
+    const cctx = cctvCanvas.getContext('2d');
+
+    function pointInPoly(x, y, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1];
+        const xj = poly[j][0], yj = poly[j][1];
+        const intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    cctvCanvas.addEventListener('click', e => {
+      const r = cctvCanvas.getBoundingClientRect();
+      const mx = ((e.clientX - r.left) / r.width) * cctvCanvas.width;
+      const my = ((e.clientY - r.top) / r.height) * cctvCanvas.height;
+      const hit = zones.find(z => pointInPoly(mx, my, z.poly));
+      if (hit) {
+        selectedZoneId = hit.id;
+        selEl.value = String(hit.id);
+        refreshDashboard();
+      }
+    });
+
+    function drawCCTV(tick) {
+      const w = cctvCanvas.width, h = cctvCanvas.height;
+      if (webcamActive && webcamVideo.readyState >= 2) {
+        cctx.drawImage(webcamVideo, 0, 0, w, h);
+        // Still advance agent coordinates for sensor simulation
+        crowdAgents.forEach(a => {
+          a.u += a.du; a.v += a.dv;
+          if (a.u < 0.06 || a.u > 0.94) a.du *= -1;
+          if (a.v < 0.06 || a.v > 0.94) a.dv *= -1;
+        });
+        zones.forEach(z => {
+          cctx.fillStyle = z.fill;
+          cctx.beginPath();
+          z.poly.forEach(([px, py], idx) => idx === 0 ? cctx.moveTo(px, py) : cctx.lineTo(px, py));
+          cctx.closePath();
+          cctx.fill();
+        });
+      } else {
+        // Realistic concourse hall lighting & perspective floor
+        const floorGrad = cctx.createLinearGradient(0, 0, 0, h);
+        floorGrad.addColorStop(0, '#1e293b');
+        floorGrad.addColorStop(0.22, '#334155');
+        floorGrad.addColorStop(1, '#1e293b');
+        cctx.fillStyle = floorGrad;
+        cctx.fillRect(0, 0, w, h);
+
+        // Upper concourse wall, digital signage & gates
+        cctx.fillStyle = '#0f172a';
+        cctx.fillRect(0, 0, w, 56);
+        cctx.fillStyle = '#38bdf8';
+        cctx.fillRect(22, 16, 48, 26);
+        cctx.fillStyle = '#818cf8';
+        cctx.fillRect(545, 16, 52, 26);
+
+        // Perspective floor tile lines
+        cctx.strokeStyle = 'rgba(203, 213, 225, 0.12)';
+        cctx.lineWidth = 1;
+        for (let i = 0; i <= 10; i++) {
+          const tx = 120 + i * 40;
+          const bx = 10 + i * 60;
+          cctx.beginPath(); cctx.moveTo(tx, 56); cctx.lineTo(bx, h); cctx.stroke();
+        }
+        [90, 130, 175, 225, 272].forEach(y => {
+          cctx.beginPath(); cctx.moveTo(0, y); cctx.lineTo(w, y); cctx.stroke();
+        });
+
+        // Draw Zone Polygons
+        zones.forEach(z => {
+          cctx.fillStyle = z.fill;
+          cctx.beginPath();
+          z.poly.forEach(([px, py], idx) => idx === 0 ? cctx.moveTo(px, py) : cctx.lineTo(px, py));
+          cctx.closePath();
+          cctx.fill();
+        });
+
+        // Animate & draw perspective human figures (sorted back-to-front by Y)
+        const rendered = crowdAgents.map(a => {
+          a.u += a.du;
+          a.v += a.dv;
+          if (a.u < 0.06 || a.u > 0.94) a.du *= -1;
+          if (a.v < 0.06 || a.v > 0.94) a.dv *= -1;
+          const [px, py] = sampleInQuad(zones[a.zid].poly, a.u, a.v);
+          return { ...a, px, py };
+        }).sort((a, b) => a.py - b.py);
+
+        rendered.forEach(p => {
+          const scale = 0.65 + (p.py / h) * 0.65;
+          cctx.fillStyle = 'rgba(0,0,0,0.35)';
+          cctx.beginPath();
+          cctx.ellipse(p.px, p.py + 8 * scale, 4.5 * scale, 2 * scale, 0, 0, Math.PI * 2);
+          cctx.fill();
+          cctx.fillStyle = p.shirt;
+          cctx.beginPath();
+          cctx.roundRect(p.px - 4 * scale, p.py - 3 * scale, 8 * scale, 11 * scale, 3);
+          cctx.fill();
+          cctx.fillStyle = '#1e293b';
+          cctx.beginPath();
+          cctx.arc(p.px, p.py - 6 * scale, 3 * scale, 0, Math.PI * 2);
+          cctx.fill();
+        });
+      }
+
+      // Historical Bottleneck Contour if toggled
+      if (showPastMemory) {
+        cctx.strokeStyle = '#fde047';
+        cctx.lineWidth = 2.2;
+        cctx.setLineDash([6, 4]);
+        cctx.beginPath();
+        cctx.ellipse(320, 212, 82 + Math.sin(tick * 0.08) * 4, 42, 0, 0, Math.PI * 2);
+        cctx.stroke();
+        cctx.setLineDash([]);
+        cctx.fillStyle = 'rgba(15,23,42,0.88)';
+        cctx.fillRect(232, 248, 178, 18);
+        cctx.fillStyle = '#fde047';
+        cctx.font = 'bold 10px monospace';
+        cctx.fillText('PAST BOTTLENECK (6/8 LOGS)', 240, 260);
+      }
+
+      // Draw Crisp Perspective Borders + Centered Zone Callout Pills
+      zones.forEach(z => {
+        const isSel = z.id === selectedZoneId;
+        cctx.strokeStyle = z.stroke;
+        cctx.lineWidth = isSel ? 2.8 : 1.6;
+        cctx.beginPath();
+        z.poly.forEach(([px, py], idx) => idx === 0 ? cctx.moveTo(px, py) : cctx.lineTo(px, py));
+        cctx.closePath();
+        cctx.stroke();
+
+        // Center of quad
+        const cx = (z.poly[0][0] + z.poly[1][0] + z.poly[2][0] + z.poly[3][0]) / 4;
+        const cy = (z.poly[0][1] + z.poly[1][1] + z.poly[2][1] + z.poly[3][1]) / 4;
+
+        cctx.fillStyle = 'rgba(11, 18, 33, 0.84)';
+        cctx.strokeStyle = z.stroke;
+        cctx.lineWidth = 1.2;
+        cctx.beginPath();
+        cctx.roundRect(cx - 32, cy - 17, 64, 34, 6);
+        cctx.fill();
+        cctx.stroke();
+
+        cctx.fillStyle = '#e2e8f0';
+        cctx.font = 'bold 11px sans-serif';
+        cctx.textAlign = 'center';
+        cctx.fillText(z.name, cx, cy - 3);
+        cctx.fillStyle = z.stroke;
+        cctx.font = 'bold 12px monospace';
+        cctx.fillText(`${z.occ}%`, cx, cy + 12);
+        cctx.textAlign = 'start';
+      });
+    }
+
+    // Processed Sensor Mini-Canvases (Thermal Heatmap + B&W Foreground Mask + Optical Flow)
+    const heatMiniCanvas = document.getElementById('heatMiniCanvas');
+    const hctx = heatMiniCanvas.getContext('2d');
+    const maskCanvas = document.getElementById('maskCanvas');
+    const mctx = maskCanvas.getContext('2d');
+    const flowCanvas = document.getElementById('flowCanvas');
+    const fctx = flowCanvas.getContext('2d');
+
+    function drawProcessedViews(tick) {
+      const z = zones[selectedZoneId];
+      const mw = maskCanvas.width, mh = maskCanvas.height;
+
+      hctx.fillStyle = '#070b18';
+      hctx.fillRect(0, 0, mw, mh);
+      mctx.fillStyle = '#05070d';
+      mctx.fillRect(0, 0, mw, mh);
+      fctx.fillStyle = '#070b14';
+      fctx.fillRect(0, 0, mw, mh);
+
+      const nSilhouettes = Math.max(8, Math.round(z.occ * 0.42));
+      for (let i = 0; i < nSilhouettes; i++) {
+        const seed = (i * 73 + selectedZoneId * 19) % 100;
+        const x = 10 + ((seed * 1.35 + Math.sin(tick * 0.04 + i) * 3) % (mw - 20));
+        const y = 20 + ((i * 27) % (mh - 26));
+
+        // 1. Compact Thermal Heatmap Glow
+        const hg = hctx.createRadialGradient(x, y, 1, x, y, 22);
+        if (z.occ > 70) {
+          hg.addColorStop(0, 'rgba(239, 68, 68, 0.52)');
+          hg.addColorStop(0.55, 'rgba(249, 115, 22, 0.22)');
+        } else if (z.occ > 40) {
+          hg.addColorStop(0, 'rgba(234, 179, 8, 0.44)');
+          hg.addColorStop(0.55, 'rgba(34, 197, 94, 0.18)');
+        } else {
+          hg.addColorStop(0, 'rgba(34, 197, 94, 0.40)');
+          hg.addColorStop(0.55, 'rgba(56, 189, 248, 0.16)');
+        }
+        hg.addColorStop(1, 'rgba(0,0,0,0)');
+        hctx.fillStyle = hg;
+        hctx.beginPath();
+        hctx.arc(x, y, 22, 0, Math.PI * 2);
+        hctx.fill();
+
+        // 2. B&W Foreground Silhouette
+        mctx.fillStyle = '#ffffff';
+        mctx.beginPath();
+        mctx.arc(x, y - 5, 2.8, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.beginPath();
+        mctx.roundRect(x - 4, y - 2, 8, 12, 2.5);
+        mctx.fill();
+
+        // 3. Optical Flow Streaks
+        const distCenter = Math.abs(x - mw / 2);
+        const hue = z.occ > 70 && distCenter < 35 ? '#ef4444' : (i % 2 === 0 ? '#22c55e' : '#eab308');
+        fctx.strokeStyle = hue;
+        fctx.lineWidth = 1.5;
+        fctx.beginPath();
+        fctx.moveTo(x, y + 7);
+        fctx.lineTo(x + (x - mw / 2) * 0.08, y - 7 - Math.sin(tick * 0.08 + i) * 3);
+        fctx.stroke();
+      }
+    }
+
+    // Glowing Area Chart Renderer
+    function drawAreaChart(canvasId, series, strokeHex, fillRgba) {
+      const c = document.getElementById(canvasId);
+      const g = c.getContext('2d');
+      const w = c.width, h = c.height;
+      g.clearRect(0, 0, w, h);
+
+      const padL = 28, padR = 12, padT = 12, padB = 20;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const maxVal = canvasId === 'movChart' ? 3.5 : 100;
+
+      // Grid lines
+      g.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      g.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH / 4) * i;
+        g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
+      }
+
+      const pts = series.map((val, idx) => [
+        padL + (idx / (series.length - 1)) * plotW,
+        padT + plotH - (Math.min(val, maxVal) / maxVal) * plotH
+      ]);
+
+      // Area gradient
+      const grad = g.createLinearGradient(0, padT, 0, padT + plotH);
+      grad.addColorStop(0, fillRgba);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(pts[0][0], padT + plotH);
+      pts.forEach(([x, y]) => g.lineTo(x, y));
+      g.lineTo(pts[pts.length - 1][0], padT + plotH);
+      g.closePath();
+      g.fill();
+
+      // Glowing Line
+      g.strokeStyle = strokeHex;
+      g.lineWidth = 2.2;
+      g.beginPath();
+      pts.forEach(([x, y], i) => i === 0 ? g.moveTo(x, y) : g.lineTo(x, y));
+      g.stroke();
+
+      // Highlight Point at t=8 min
+      const [hx, hy] = pts[8];
+      g.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+      g.setLineDash([3, 3]);
+      g.beginPath(); g.moveTo(hx, padT); g.lineTo(hx, padT + plotH); g.stroke();
+      g.setLineDash([]);
+
+      g.fillStyle = strokeHex;
+      g.beginPath(); g.arc(hx, hy, 4, 0, Math.PI * 2); g.fill();
+
+      // X-axis labels
+      g.fillStyle = '#94a3b8';
+      g.font = '10px monospace';
+      [0, 2, 4, 6, 8, 10].forEach(t => {
+        const x = padL + (t / 10) * plotW - 4;
+        g.fillText(String(t), x, h - 5);
+      });
+    }
+
+    function pillStyle(risk) {
+      if (risk === 'CRITICAL') return 'bg-rose-950 text-rose-400 border border-rose-500/50';
+      if (risk === 'HIGH') return 'bg-rose-500/20 text-rose-300 border border-rose-400/30';
+      if (risk === 'MODERATE') return 'bg-amber-500/20 text-amber-300 border border-amber-400/30';
+      return 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+    }
+
+    function refreshDashboard() {
+      // Populate Zone Table
+      const tbody = document.getElementById('zoneTableBody');
+      tbody.innerHTML = zones.map(z => {
+        const sel = z.id === selectedZoneId;
+        return `
+          <tr data-zid="${z.id}" class="z-row cursor-pointer border-b border-slate-800/70 transition ${sel ? 'bg-sky-500/10' : 'hover:bg-slate-800/40'}">
+            <td class="py-2 pr-2">
+              <div class="font-semibold text-slate-200">${z.name}</div>
+              <div class="text-slate-400">(${z.sub})</div>
+            </td>
+            <td class="py-2 font-mono font-bold" style="color:${z.stroke}">${z.occ}%</td>
+            <td class="py-2 font-mono text-slate-300">${z.growth}</td>
+            <td class="py-2 text-right">
+              <span class="px-2.5 py-0.5 rounded-md font-bold text-xs ${pillStyle(z.risk)}">${z.risk}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.z-row').forEach(row => {
+        row.addEventListener('click', () => {
+          selectedZoneId = Number(row.getAttribute('data-zid'));
+          selEl.value = String(selectedZoneId);
+          refreshDashboard();
+        });
+      });
+
+      const z = zones[selectedZoneId];
+      document.getElementById('selOcc').textContent = `${z.occ}%`;
+      document.getElementById('selOccBar').style.width = `${z.occ}%`;
+      document.getElementById('selGrowth').textContent = `${z.growthNum}% / min`;
+      document.getElementById('selGrowthBar').style.width = `${Math.min(100, z.growthNum * 4.5)}%`;
+      document.getElementById('selSpeed').innerHTML = `${z.speed.toFixed(1)} <span class="text-xs font-normal text-slate-400">px/fr</span>`;
+      document.getElementById('selSpeedBar').style.width = `${Math.min(100, z.speed * 28)}%`;
+      document.getElementById('selBottle').textContent = z.bottle;
+      document.getElementById('selBottle').className = z.bottle === 'Yes'
+        ? 'text-xl font-extrabold text-rose-400 font-mono'
+        : 'text-xl font-extrabold text-emerald-400 font-mono';
+      document.getElementById('selBottleBar').style.width = z.bottle === 'Yes' ? '92%' : '22%';
+
+      document.getElementById('procTitle').textContent = `Processed View (${z.name})`;
+      document.getElementById('maintCallout').innerHTML = `🔧 <strong>Maintenance:</strong> ${z.maint}`;
+
+      document.getElementById('chart1Title').textContent = `🔴 Occupancy Trend (${z.name})`;
+      document.getElementById('chart1Pill').textContent = `${z.occ}%`;
+      document.getElementById('chart2Title').textContent = `🔵 Movement Trend (${z.name})`;
+      document.getElementById('chart2Pill').textContent = `${z.speed.toFixed(1)}`;
+      document.getElementById('chart3Title').textContent = `🟣 Risk Score Trend (${z.name})`;
+      document.getElementById('chart3Pill').textContent = `${z.score}`;
+
+      drawAreaChart('occChart', z.occSeries, '#f43f5e', 'rgba(244, 63, 94, 0.35)');
+      drawAreaChart('movChart', z.movSeries, '#38bdf8', 'rgba(56, 189, 248, 0.35)');
+      drawAreaChart('riskChart', z.riskSeries, '#a855f7', 'rgba(168, 85, 247, 0.35)');
+    }
+
+    document.getElementById('toggleHistBtn').addEventListener('click', function() {
+      showPastMemory = !showPastMemory;
+      this.textContent = showPastMemory ? '✓ Past Choke Overlay ON' : 'Show Past Choke Memory';
+    });
+
+    document.getElementById('dispatchGuardBtn').addEventListener('click', function() {
+      dispatched = !dispatched;
+      if (dispatched) {
+        zones[4].occ = 61;
+        zones[4].score = 58;
+        zones[4].risk = 'MODERATE';
+        zones[4].stroke = '#facc15';
+        zones[4].fill = 'rgba(234, 179, 8, 0.24)';
+        zones[4].bottle = 'Clearing';
+        document.getElementById('overallScoreText').textContent = '56';
+        document.getElementById('overallScoreText').className = 'text-4xl font-extrabold text-amber-400 font-mono';
+        document.getElementById('gaugeArc').setAttribute('stroke', '#f59e0b');
+        document.getElementById('gaugeArc').setAttribute('stroke-dashoffset', '132');
+        document.getElementById('overallRiskLabel').textContent = 'MODERATE (STABILIZING)';
+        document.getElementById('overallTTC').textContent = 'Stabilized';
+        this.textContent = '✓ 4 Guards Active in Zone 5 (Reset)';
+        this.className = 'w-full py-1.5 px-3 rounded-lg font-bold text-white bg-emerald-600 hover:opacity-95 transition shadow';
+      } else {
+        zones[4].occ = 82;
+        zones[4].score = 82;
+        zones[4].risk = 'CRITICAL';
+        zones[4].stroke = '#ef4444';
+        zones[4].fill = 'rgba(239, 68, 68, 0.32)';
+        zones[4].bottle = 'Yes';
+        document.getElementById('overallScoreText').textContent = '78';
+        document.getElementById('overallScoreText').className = 'text-4xl font-extrabold text-rose-500 font-mono';
+        document.getElementById('gaugeArc').setAttribute('stroke', '#ef4444');
+        document.getElementById('gaugeArc').setAttribute('stroke-dashoffset', '66.3');
+        document.getElementById('overallRiskLabel').textContent = 'HIGH RISK';
+        document.getElementById('overallTTC').textContent = '~ 4 minutes';
+        this.textContent = '⚡ Dispatch 4 Guards to Zone 5';
+        this.className = 'w-full py-1.5 px-3 rounded-lg font-bold text-white bg-gradient-to-r from-rose-600 to-orange-500 hover:opacity-95 transition shadow';
+      }
+      refreshDashboard();
+    });
+
+    // Live Clock
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toLocaleString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric', hour12: false,
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }, 1000);
+
+    let tick = 0;
+    function animate() {
+      tick++;
+      drawCCTV(tick);
+      drawProcessedViews(tick);
+      requestAnimationFrame(animate);
+    }
+
+    refreshDashboard();
+    animate();
+  </script>
+</body>
+</html>
