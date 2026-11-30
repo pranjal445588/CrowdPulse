@@ -1,0 +1,20 @@
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Large raw video feeds & model weights (>25MB)
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+*.pt
+videos/*
+!videos/.gitkeep
+
+# Local runtime state & secrets
+.streamlit/secrets.toml
+*.npz
