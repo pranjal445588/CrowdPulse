@@ -448,11 +448,90 @@ html, body {
 }
 
 .media-viewport video,
-.media-viewport img {
+.media-viewport img,
+.media-viewport canvas {
   width: 100%;
   max-height: 405px;
   object-fit: contain;
   display: block;
+}
+
+/* Source Switcher Bar */
+.source-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.source-toggle {
+  display: inline-flex;
+  padding: 3px;
+  gap: 4px;
+  background: #081020;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+}
+
+.source-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.source-btn:hover {
+  color: var(--text);
+}
+
+.source-btn.active {
+  background: rgba(56, 189, 248, 0.2);
+  color: #e0f2fe;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.cam-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  display: inline-block;
+}
+
+.cam-dot.live {
+  background: var(--crimson);
+  box-shadow: 0 0 8px var(--crimson);
+}
+
+.webcam-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.webcam-banner {
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: rgba(234, 179, 8, 0.12);
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  color: #fde68a;
 }
 
 .hidden {

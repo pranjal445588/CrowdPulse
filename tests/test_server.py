@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import base64
 from pathlib import Path
 import sys
 
+import cv2
+import numpy as np
 from starlette.testclient import TestClient
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
@@ -78,3 +81,39 @@ def test_server_live_rf_predict_low_risk() -> None:
     data = res.json()
     assert data["final_risk"] in ("LOW", "MODERATE")
     assert data["stampede_probability_pct"] <= 35.0
+
+
+def test_server_live_webcam_frame_and_reset() -> None:
+    frame = np.full((360, 640, 3), 40, dtype=np.uint8)
+    cv2.rectangle(frame, (260, 120), (340, 280), (190, 200, 210), -1)
+    ok, buf = cv2.imencode(".jpg", frame)
+    assert ok
+    img_b64 = "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
+
+    for feed in ("cctv", "heatmap", "mask", "flow"):
+        res = client.post(
+            "/api/live-frame",
+            json={"image_b64": img_b64, "feed": feed, "mirror": True},
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["status"] == "ok"
+        assert body["image_b64"].startswith("data:image/jpeg;base64,")
+        assert len(body["report"]["zones"]) == 6
+
+    rst = client.post("/api/live-reset")
+    assert rst.status_code == 200
+    assert rst.json()["status"] == "reset"
+
+
+def test_server_private_network_access_header() -> None:
+    res = client.options(
+        "/api/health",
+        headers={
+            "Origin": "https://pranjal445588.github.io",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Private-Network": "true",
+        },
+    )
+    assert res.status_code == 200
+    assert res.headers.get("access-control-allow-private-network") == "true"

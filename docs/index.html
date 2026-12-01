@@ -90,8 +90,23 @@
 
         <!-- MAIN STAGE + 6-ZONE GRID -->
         <div class="main-col">
-          <!-- 4-FEED TACTICAL VIDEO SWITCHER -->
+          <!-- 4-FEED TACTICAL VIDEO SWITCHER + SOURCE TOGGLE -->
           <div class="panel card-pad">
+            <div class="source-bar">
+              <div class="source-toggle" role="group" aria-label="Video input source">
+                <button class="source-btn active" data-source="recorded">Given CCTV Video</button>
+                <button class="source-btn" data-source="webcam">
+                  <span id="camLiveDot" class="cam-dot"></span>
+                  <span>Live Laptop Camera</span>
+                </button>
+              </div>
+              <div id="webcamControls" class="webcam-controls hidden">
+                <select id="cameraDeviceSelect" class="select-input" aria-label="Select camera"></select>
+                <button id="mirrorCamBtn" class="btn">Mirror: ON</button>
+                <button id="stopWebcamBtn" class="btn">Stop Camera</button>
+              </div>
+            </div>
+
             <div class="stage-toolbar">
               <div class="pill-group" role="tablist" aria-label="Tactical camera views">
                 <button class="pill-btn active" data-feed="cctv">Live Annotated CCTV</button>
@@ -104,7 +119,10 @@
 
             <div class="media-viewport">
               <video id="stageVideo" controls autoplay muted loop playsinline src="assets/surgesense_annotated_output.mp4"></video>
+              <video id="webcamRawVideo" class="hidden" autoplay muted playsinline></video>
+              <canvas id="liveCanvas" width="960" height="540" class="hidden"></canvas>
             </div>
+            <div id="webcamStatusBanner" class="webcam-banner hidden"></div>
           </div>
 
           <!-- ZONE-WISE PREDICTION MATRIX -->
