@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -301,4 +302,11 @@ middleware = [
     )
 ]
 
-app = Starlette(routes=routes, middleware=middleware)
+@asynccontextmanager
+async def _lifespan(_app: Starlette):
+    """Pre-train & cache the conservative Random Forest engine so /api/health responds in <10ms."""
+    await anyio.to_thread.run_sync(_STATE.ensure_ready, "conservative")
+    yield
+
+
+app = Starlette(routes=routes, middleware=middleware, lifespan=_lifespan)
