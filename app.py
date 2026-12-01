@@ -1,4 +1,4 @@
-"""CrowdPulse Streamlit App: Continuous Live CCTV Streaming + Six-Zone Vision Sensors."""
+"""CrowdPulse Streamlit App: Live CCTV + YOLOv8 Tracking + Six-Zone Vision Sensors."""
 
 from __future__ import annotations
 
@@ -17,7 +17,13 @@ SRC_DIR = Path(__file__).resolve().parent / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from crowdpulse.detector import SyntheticCrowdSimulator
+from crowdpulse.analytics import Detection
+from crowdpulse.detector import (
+    BaseDetector,
+    OpenCVHOGDetector,
+    SyntheticCrowdSimulator,
+    UltralyticsDetector,
+)
 from crowdpulse.rf_model import RiskPredictor, train_random_forest
 from crowdpulse.vision import VideoVisionProcessor, VisionFrameOutput
 
@@ -33,13 +39,30 @@ def _get_rf_predictor() -> RiskPredictor:
     return RiskPredictor()
 
 
+@st.cache_resource(max_entries=1)
+def _get_yolo_detector() -> UltralyticsDetector | None:
+    try:
+        import ultralytics  # noqa: F401
+
+        return UltralyticsDetector(model_name="yolov8n.pt", conf=0.20, imgsz=640)
+    except Exception:
+        return None
+
+
+@st.cache_resource(max_entries=1)
+def _get_hog_detector() -> OpenCVHOGDetector:
+    return OpenCVHOGDetector()
+
+
 def _discover_local_videos() -> list[Path]:
-    """Scan D:\\CrowdPulse\\videos, D:\\CrowdPulse\\data, D:\\CrowdPulse, and local data/ for clips."""
+    """Scan local videos/ & data/ folders and D:\\CrowdPulse\\videos & data for CCTV clips."""
+    app_root = Path(__file__).resolve().parent
     search_dirs = [
+        app_root / "videos",
+        app_root / "data",
         Path("D:/CrowdPulse/videos"),
         Path("D:/CrowdPulse/data"),
         Path("D:/CrowdPulse"),
-        Path(__file__).resolve().parent / "data",
     ]
     exts = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
     found: list[Path] = []
@@ -77,13 +100,19 @@ def _classify_zone_occ(occ: float, bottleneck: bool) -> str:
 
 @dataclass
 class _LiveStreamEngine:
-    """Maintains persistent OpenCV capture and vision state across live fragment ticks."""
+    """Maintains persistent OpenCV capture, detector, and vision state across live ticks."""
 
     source_key: str = ""
     source_label: str = ""
     cap: cv2.VideoCapture | None = None
     sim: SyntheticCrowdSimulator | None = None
     vision_proc: VideoVisionProcessor = field(default_factory=VideoVisionProcessor)
+    detector_mode: str = "YOLOv8n (Tracking)"
+    detector: BaseDetector | None = None
+    draw_detections: bool = True
+    yolo_stride: int = 2
+    step_counter: int = 0
+    last_detections: list[Detection] = field(default_factory=list)
     fps: float = 30.0
     raw_frame_counter: int = 0
     history: deque[dict] = field(default_factory=lambda: deque(maxlen=360))
@@ -95,6 +124,20 @@ class _LiveStreamEngine:
             self.cap.release()
             self.cap = None
 
+    def set_detector(
+        self,
+        mode: str,
+        detector: BaseDetector | None,
+        draw_detections: bool = True,
+    ) -> None:
+        self.draw_detections = draw_detections
+        if mode != self.detector_mode or detector is not self.detector:
+            self.detector_mode = mode
+            self.detector = detector
+            self.last_detections = []
+            if self.detector is not None:
+                self.detector.reset()
+
     def configure_video(self, path: Path, source_key: str) -> None:
         if self.source_key == source_key and self.cap is not None and self.cap.isOpened():
             return
@@ -105,7 +148,11 @@ class _LiveStreamEngine:
         self.vision_proc = VideoVisionProcessor()
         self.history.clear()
         self.raw_frame_counter = 0
+        self.step_counter = 0
+        self.last_detections = []
         self.error_msg = None
+        if self.detector is not None:
+            self.detector.reset()
 
         cap = cv2.VideoCapture(str(path))
         if not cap.isOpened():
@@ -114,7 +161,7 @@ class _LiveStreamEngine:
         self.cap = cap
         self.fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
 
-        # Warm up 4 frames so MOG2 & optical flow start live immediately
+        # Warm up 4 frames so MOG2, optical flow, and detector start live immediately
         for _ in range(4):
             self.step(stride=2)
 
@@ -129,7 +176,11 @@ class _LiveStreamEngine:
         self.vision_proc = VideoVisionProcessor()
         self.history.clear()
         self.raw_frame_counter = 0
+        self.step_counter = 0
+        self.last_detections = []
         self.error_msg = None
+        if self.detector is not None:
+            self.detector.reset()
 
         cap = cv2.VideoCapture(cam_index)
         if not cap.isOpened():
@@ -151,9 +202,10 @@ class _LiveStreamEngine:
         self.vision_proc = VideoVisionProcessor()
         self.history.clear()
         self.raw_frame_counter = 0
+        self.step_counter = 0
+        self.last_detections = []
         self.error_msg = None
 
-        # Warm up empty background then 4 live steps
         bg = np.full((360, 640, 3), (32, 36, 42), dtype=np.uint8)
         for idx in range(3):
             self.vision_proc.process_frame(bg, timestamp=idx * 0.2, max_proc_width=640)
@@ -165,12 +217,12 @@ class _LiveStreamEngine:
             return self.last_vis
 
         frame_bgr = None
+        sim_dets: list[Detection] = []
         if self.sim is not None:
-            frame_bgr, _ = self.sim.step(dt=0.25)
+            frame_bgr, sim_dets = self.sim.step(dt=0.25)
             self.raw_frame_counter += 1
             ts = self.raw_frame_counter * 0.25
         elif self.cap is not None:
-            # Skip intermediate frames cheaply with grab() for real-time speed
             if not self.source_key.startswith("webcam:"):
                 for _ in range(max(0, stride - 1)):
                     if not self.cap.grab():
@@ -181,7 +233,6 @@ class _LiveStreamEngine:
             ret, frame_bgr = self.cap.read()
             if not ret or frame_bgr is None:
                 if not self.source_key.startswith("webcam:"):
-                    # Seamlessly loop CCTV clip for continuous live monitoring
                     self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
                     ret, frame_bgr = self.cap.read()
                 if not ret or frame_bgr is None:
@@ -192,11 +243,25 @@ class _LiveStreamEngine:
         else:
             return self.last_vis
 
+        self.step_counter += 1
+        proc_frame = self.vision_proc.resize_frame(frame_bgr, max_proc_width=768)
+
+        if self.sim is not None:
+            dets = sim_dets
+        elif self.detector is not None:
+            if (self.step_counter - 1) % self.yolo_stride == 0 or not self.last_detections:
+                self.last_detections = self.detector.detect_and_track(proc_frame)
+            dets = self.last_detections
+        else:
+            dets = []
+
         vis = self.vision_proc.process_frame(
-            frame_bgr,
+            proc_frame,
             timestamp=ts,
             update_historical_memory=True,
             max_proc_width=768,
+            detections=dets,
+            draw_detections=self.draw_detections,
         )
         self.last_vis = vis
         for z in vis.zones:
@@ -217,6 +282,7 @@ if "stream_engine" not in st.session_state:
 
 engine: _LiveStreamEngine = st.session_state.stream_engine
 initial_vids = _discover_local_videos()
+yolo_det = _get_yolo_detector()
 
 # Sidebar Live Controls
 with st.sidebar:
@@ -231,19 +297,43 @@ with st.sidebar:
         key="live_stride",
     )
 
-    default_src = "D:\\ Videos" if initial_vids else "Simulation"
+    detector_options = (
+        ["YOLOv8n (Tracking)", "OpenCV HOG", "Mask + Flow Only"]
+        if yolo_det is not None
+        else ["OpenCV HOG", "Mask + Flow Only"]
+    )
+    det_mode = st.selectbox(
+        "Human detector",
+        options=detector_options,
+        index=0,
+        key="human_detector_mode",
+    )
+    show_boxes = st.toggle(
+        "Show tracking bounding boxes",
+        value=True,
+        disabled=(det_mode == "Mask + Flow Only"),
+        key="show_yolo_boxes",
+    )
+    active_detector: BaseDetector | None = (
+        yolo_det
+        if det_mode == "YOLOv8n (Tracking)"
+        else (_get_hog_detector() if det_mode == "OpenCV HOG" else None)
+    )
+    engine.set_detector(det_mode, active_detector, draw_detections=show_boxes)
+
+    default_src = "Local Videos" if initial_vids else "Simulation"
     input_mode = st.segmented_control(
         "Feed source",
-        options=["D:\\ Videos", "Live Webcam", "Simulation", "Upload CCTV"],
+        options=["Local Videos", "Live Webcam", "Simulation", "Upload CCTV"],
         default=default_src,
         key="feed_source_mode",
     )
 
-    if input_mode == "D:\\ Videos":
+    if input_mode == "Local Videos":
         local_vids = _discover_local_videos()
         if not local_vids:
             st.info(
-                "Drop any .mp4 / .avi / .mov file into **D:\\CrowdPulse\\data** or **D:\\CrowdPulse\\videos**.",
+                "Drop any .mp4 / .avi / .mov file into **videos/** or **data/** (or **D:\\CrowdPulse\\videos**) to stream it.",
                 title="No local videos found",
             )
         else:
@@ -251,7 +341,7 @@ with st.sidebar:
                 "Active CCTV feed",
                 options=local_vids,
                 format_func=lambda p: f"{p.name} ({p.stat().st_size / (1024 * 1024):.1f} MB)",
-                key="chosen_d_vid_live",
+                key="chosen_local_vid_live",
             )
             engine.configure_video(chosen_vid, source_key=f"video:{chosen_vid.resolve()}")
 
@@ -305,8 +395,7 @@ with st.sidebar:
 
 st.title(":material/vital_signs: CrowdPulse — Real-time crowd risk monitoring")
 
-# Continuous Live Fragment: updates in-place every 300ms when `is_live` is True!
-run_interval = 0.30 if is_live else None
+run_interval = 0.35 if is_live else None
 
 
 @st.fragment(run_every=run_interval)
@@ -321,14 +410,14 @@ def _live_monitoring_fragment() -> None:
         return
 
     status_txt = "🟢 LIVE STREAMING" if is_live else "⏸ PAUSED"
+    det_label = "Simulator" if engine.sim is not None else engine.detector_mode
     st.caption(
-        f"{status_txt} • Source: **{engine.source_label}** • Frame #{vis_out.frame_index} ({vis_out.timestamp:.1f}s)"
+        f"{status_txt} • Source: **{engine.source_label}** • Detector: **{det_label}** • Frame #{vis_out.frame_index} ({vis_out.timestamp:.1f}s)"
     )
 
     peak_zone = max(vis_out.zones, key=lambda z: z.occupancy_pct)
     bottleneck_count = sum(1 for z in vis_out.zones if z.bottleneck_detected)
     overall_cat = _classify_zone_occ(peak_zone.occupancy_pct, peak_zone.bottleneck_detected)
-    avg_occ = sum(z.occupancy_pct for z in vis_out.zones) / len(vis_out.zones)
 
     k1, k2, k3, k4 = st.columns(4)
     with k1:
@@ -346,7 +435,7 @@ def _live_monitoring_fragment() -> None:
             st.metric("Bottleneck zones", f"{bottleneck_count} active")
     with k4:
         with st.container(border=True):
-            st.metric("Overall concourse load", f"{avg_occ:.1f}%")
+            st.metric("Tracked people (N)", f"{vis_out.total_people} pax")
 
     col_video, col_table = st.columns([7, 5])
     with col_video:
@@ -364,6 +453,8 @@ def _live_monitoring_fragment() -> None:
             zone_rows = [
                 {
                     "Zone": f"{z.name} ({z.subtitle})",
+                    "People (N)": z.people_count,
+                    "Density (N/m²)": z.density,
                     "Occupancy": f"{z.occupancy_pct:.1f}%",
                     "Growth": f"{z.growth_pct_per_min:+.1f}%/min",
                     "Speed": f"{z.speed_px_per_frame:.2f}",
@@ -376,7 +467,7 @@ def _live_monitoring_fragment() -> None:
             st.dataframe(
                 pd.DataFrame(zone_rows),
                 hide_index=True,
-                alt="Live zone occupancy, growth, speed, and risk table",
+                alt="Live zone people count, density, occupancy, growth, speed, and risk table",
             )
 
     sel_z = vis_out.zones[selected_zone_idx]

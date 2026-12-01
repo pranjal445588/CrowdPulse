@@ -1,0 +1,151 @@
+{
+  "n_real_rows": 96,
+  "n_anchor_rows": 0,
+  "class_distribution": {
+    "LOW": 6,
+    "MODERATE": 45,
+    "HIGH": 19,
+    "CRITICAL": 26
+  },
+  "cv_folds": 5,
+  "cv_accuracy_mean": 0.8853,
+  "cv_accuracy_std": 0.0397,
+  "holdout_accuracy": 1.0,
+  "labels": [
+    "LOW",
+    "MODERATE",
+    "HIGH",
+    "CRITICAL"
+  ],
+  "confusion_matrix": [
+    [
+      4,
+      2,
+      0,
+      0
+    ],
+    [
+      2,
+      42,
+      1,
+      0
+    ],
+    [
+      0,
+      1,
+      16,
+      2
+    ],
+    [
+      0,
+      0,
+      3,
+      23
+    ]
+  ],
+  "classification_report": {
+    "LOW": {
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.6666666666666666,
+      "support": 6.0
+    },
+    "MODERATE": {
+      "precision": 0.9333333333333333,
+      "recall": 0.9333333333333333,
+      "f1-score": 0.9333333333333333,
+      "support": 45.0
+    },
+    "HIGH": {
+      "precision": 0.8,
+      "recall": 0.8421052631578947,
+      "f1-score": 0.8205128205128205,
+      "support": 19.0
+    },
+    "CRITICAL": {
+      "precision": 0.92,
+      "recall": 0.8846153846153846,
+      "f1-score": 0.9019607843137255,
+      "support": 26.0
+    },
+    "accuracy": 0.8854166666666666,
+    "macro avg": {
+      "precision": 0.8300000000000001,
+      "recall": 0.8316801619433198,
+      "f1-score": 0.8306184012066365,
+      "support": 96.0
+    },
+    "weighted avg": {
+      "precision": 0.8866666666666667,
+      "recall": 0.8854166666666666,
+      "f1-score": 0.8858408748114631,
+      "support": 96.0
+    }
+  },
+  "feature_importances": {
+    "density": 0.4292,
+    "growth_rate": 0.0294,
+    "speed": 0.0858,
+    "flow_score": 0.2028,
+    "acceleration": 0.0414,
+    "bottleneck": 0.2113
+  },
+  "crowd_rise_vs_rf_agreement_pct": 28.12,
+  "disagreement_examples": [
+    {
+      "frame": 3,
+      "zone_id": "zone_5",
+      "density": 2.636,
+      "growth_rate": 1.875,
+      "bottleneck": 0.279,
+      "crowd_rise_score": 72.8,
+      "crowd_rise_cat": "HIGH",
+      "rf_cat": "CRITICAL",
+      "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
+    },
+    {
+      "frame": 1,
+      "zone_id": "zone_5",
+      "density": 2.546,
+      "growth_rate": 0.0,
+      "bottleneck": 0.55,
+      "crowd_rise_score": 45.5,
+      "crowd_rise_cat": "MODERATE",
+      "rf_cat": "CRITICAL",
+      "reason": "High-density stagnant/bottleneck regime lowers linear CROWD-RISE growth term while RF flags sustained crowd pressure."
+    },
+    {
+      "frame": 2,
+      "zone_id": "zone_5",
+      "density": 2.454,
+      "growth_rate": -3.75,
+      "bottleneck": 0.257,
+      "crowd_rise_score": 53.8,
+      "crowd_rise_cat": "MODERATE",
+      "rf_cat": "CRITICAL",
+      "reason": "High-density stagnant/bottleneck regime lowers linear CROWD-RISE growth term while RF flags sustained crowd pressure."
+    },
+    {
+      "frame": 12,
+      "zone_id": "zone_5",
+      "density": 2.454,
+      "growth_rate": 0.469,
+      "bottleneck": 0.397,
+      "crowd_rise_score": 59.0,
+      "crowd_rise_cat": "MODERATE",
+      "rf_cat": "CRITICAL",
+      "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
+    },
+    {
+      "frame": 15,
+      "zone_id": "zone_5",
+      "density": 2.454,
+      "growth_rate": 1.875,
+      "bottleneck": 0.379,
+      "crowd_rise_score": 74.9,
+      "crowd_rise_cat": "HIGH",
+      "rf_cat": "CRITICAL",
+      "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
+    }
+  ]
+}

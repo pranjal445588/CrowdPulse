@@ -7,6 +7,7 @@ __pycache__/
 
 # Large raw video feeds & model weights (>25MB)
 *.mp4
+!docs/assets/surgesense_annotated_output.mp4
 *.avi
 *.mov
 *.mkv

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrowdPulse | SurgeSense AI Command Center</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="panel topbar">
+      <div class="brand">
+        <svg class="brand-logo" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h7l3.5-10 5 20 4.5-14 3.5 8 2.5-4H37" />
+        </svg>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-name">Crowd<span>Pulse</span></span>
+            <span class="engine-tag">SurgeSense AI · Random Forest + CROWD-RISE</span>
+          </div>
+          <div class="brand-sub">Real-Time Crowd Risk Monitoring &amp; Multi-Horizon Stampede Prevention</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Dashboard sections">
+        <button class="nav-tab active" data-tab="dashboard" role="tab">Command Center</button>
+        <button class="nav-tab" data-tab="rf" role="tab">RF Analytics &amp; Lab</button>
+        <button class="nav-tab" data-tab="forecasts" role="tab">Forecast Charts</button>
+        <button class="nav-tab" data-tab="ops" role="tab">Alerts &amp; Ops</button>
+      </nav>
+
+      <div class="header-right">
+        <div class="status-box">
+          <div class="status-line">
+            <span id="backendStatusDot" class="dot dot-static"></span>
+            <span id="backendStatusText">Connecting...</span>
+          </div>
+          <div id="liveClock" class="mono muted">--:--:--</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- TAB 1: COMMAND CENTER -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="dashboard-grid">
+        <!-- LEFT COLUMN -->
+        <aside class="left-col">
+          <div class="panel card-pad">
+            <div class="card-head">
+              <span class="card-title">Overall Stampede Risk</span>
+              <select id="policySelect" class="select-input" aria-label="Fusion policy">
+                <option value="conservative">Conservative Fusion</option>
+                <option value="rf_primary">RF Primary</option>
+                <option value="average">Balanced Average</option>
+              </select>
+            </div>
+
+            <div class="gauge-wrap">
+              <div class="gauge-box">
+                <svg class="gauge-svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="48" stroke="rgba(148,163,184,0.16)" stroke-width="10" fill="none" />
+                  <circle id="gaugeArc" cx="60" cy="60" r="48" stroke="#ef4444" stroke-width="10"
+                          stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="40" fill="none" />
+                </svg>
+                <div class="gauge-center">
+                  <span id="overallScoreText" class="gauge-score">--%</span>
+                  <span class="gauge-sub">Peak Probability</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:center; margin-bottom:10px;">
+              <span id="overallRiskPill" class="risk-pill risk-CRITICAL">LOADING</span>
+            </div>
+
+            <div class="alert-callout">
+              <div style="font-weight:700; color:#fca5a5;">Priority Directive</div>
+              <div id="overallAlertText">Loading highest-risk zone alert...</div>
+              <button id="dispatchGuardBtn" class="btn btn-danger">Dispatch Priority Guard Team</button>
+              <div id="dispatchFeedback" class="toast-bar hidden"></div>
+            </div>
+          </div>
+
+          <div class="panel card-pad">
+            <div class="card-head">
+              <span class="card-title">System Benchmarks</span>
+              <span class="mono muted" style="font-size:11px;">96 Real Rows</span>
+            </div>
+            <div class="kpi-row"><span class="muted">Latest Frame Tracked Pax</span><strong id="kpiTotalPax" class="mono">--</strong></div>
+            <div class="kpi-row"><span class="muted">Avg YOLOv8s Recall / Frame</span><strong id="kpiAvgPax" class="mono">--</strong></div>
+            <div class="kpi-row"><span class="muted">5-Fold Stratified CV</span><strong id="kpiCvAcc" class="mono">--</strong></div>
+            <div class="kpi-row"><span class="muted">80/20 Holdout Accuracy</span><strong id="kpiHoldoutAcc" class="mono">--</strong></div>
+            <div class="kpi-row"><span class="muted">CR vs RF Agreement (OOF)</span><strong id="kpiAgreement" class="mono">--</strong></div>
+            <div class="kpi-row"><span class="muted">Earliest Time-to-Critical</span><strong id="kpiEarliestTtc" class="mono">--</strong></div>
+          </div>
+        </aside>
+
+        <!-- MAIN STAGE + ZONES -->
+        <div class="main-col">
+          <!-- MEDIA STAGE -->
+          <div class="panel card-pad">
+            <div class="stage-toolbar">
+              <div class="pill-group" role="tablist" aria-label="Visual media selector">
+                <button class="pill-btn active" data-media="video">Live Annotated CCTV (H.264)</button>
+                <button class="pill-btn" data-media="snapshot">YOLOv8s Frame #45</button>
+                <button class="pill-btn" data-media="forecast">Forecast Curves</button>
+                <button class="pill-btn" data-media="eval">RF Evaluation</button>
+              </div>
+              <span id="mediaCaption" class="mono muted" style="font-size:11.5px;">Tiled yolov8s.pt (45 frames · 10 fps · H.264)</span>
+            </div>
+
+            <div class="media-viewport">
+              <video id="stageVideo" controls autoplay muted loop playsinline src="assets/surgesense_annotated_output.mp4"></video>
+              <img id="stageImage" class="hidden" src="assets/surgesense_snapshot.png" alt="SurgeSense AI Visual Output" />
+            </div>
+          </div>
+
+          <!-- MULTI-HORIZON TIMELINE + 2x3 ZONE GRID -->
+          <div class="panel card-pad">
+            <div class="stage-toolbar">
+              <div>
+                <div class="card-title">6-Zone Perspective Stampede Forecast</div>
+                <div class="muted" style="font-size:12px;">Click any zone card to inspect live Random Forest class probabilities &amp; guard directives</div>
+              </div>
+              <div class="pill-group">
+                <button class="pill-btn horizon-btn active" data-h="0">Now</button>
+                <button class="pill-btn horizon-btn" data-h="1">+30s</button>
+                <button class="pill-btn horizon-btn" data-h="2">+1m</button>
+                <button class="pill-btn horizon-btn" data-h="3">+2m</button>
+                <button class="pill-btn horizon-btn" data-h="4">+5m</button>
+                <button id="playHorizonsBtn" class="btn btn-primary">Play</button>
+              </div>
+            </div>
+
+            <div id="zoneGrid" class="zone-grid"></div>
+
+            <!-- ZONE DEEP DIVE -->
+            <div class="subcard card-pad" style="margin-top:12px;">
+              <div class="card-head" style="margin-bottom:4px;">
+                <div>
+                  <span id="zoneDetailTitle" class="card-title">Zone 5 (Center Staircase)</span>
+                  <div id="zoneDetailStats" class="mono muted" style="font-size:12px; margin-top:2px;">--</div>
+                </div>
+                <span id="zoneDetailBadge" class="risk-pill risk-CRITICAL">CRITICAL</span>
+              </div>
+
+              <div class="deep-dive-grid">
+                <div>
+                  <div class="muted" style="font-size:12px; font-weight:700; margin-bottom:6px;">
+                    Random Forest Class Probabilities (Active Horizon)
+                  </div>
+                  <div id="rfProbaBars"></div>
+                </div>
+
+                <div>
+                  <div class="muted" style="font-size:12px; font-weight:700; margin-bottom:6px;">
+                    Physics &amp; Operational Action
+                  </div>
+                  <div id="crSubscoresRow" class="subscore-grid"></div>
+                  <div style="margin-top:8px; font-size:12.5px;">
+                    <div><strong style="color:var(--sky);">Guard Action:</strong> <span id="zoneGuardText">--</span></div>
+                    <div style="margin-top:4px;"><strong style="color:var(--indigo);">Maintenance:</strong> <span id="zoneMaintText">--</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RF ANALYTICS & WHAT-IF SANDBOX -->
+    <section id="tab-rf" class="tab-panel">
+      <div class="two-col">
+        <!-- LIVE RF SIMULATOR -->
+        <div class="panel card-pad">
+          <div class="card-head">
+            <div>
+              <span class="card-title">Interactive Random Forest vs. CROWD-RISE Simulator</span>
+              <div class="muted" style="font-size:12px;">Test how Random Forest catches non-linear crushes that linear CROWD-RISE misses</div>
+            </div>
+            <span id="simModeTag" class="engine-tag">Ready</span>
+          </div>
+
+          <div class="pill-group" style="margin-bottom:12px;">
+            <button class="pill-btn preset-btn" data-preset="calm">Calm Upper Hall</button>
+            <button class="pill-btn preset-btn" data-preset="crush">Stagnant Crush (CR Misses!)</button>
+            <button class="pill-btn preset-btn" data-preset="panic">High-Speed Panic Surge</button>
+          </div>
+
+          <div class="slider-grid">
+            <div class="slider-item">
+              <label><span>Density (pax/m²)</span><strong id="valDensity" class="mono">2.55</strong></label>
+              <input id="slDensity" type="range" min="0.05" max="3.20" step="0.05" value="2.55" />
+            </div>
+            <div class="slider-item">
+              <label><span>Growth Rate (pax/s)</span><strong id="valGrowth" class="mono">0.00</strong></label>
+              <input id="slGrowth" type="range" min="-2.00" max="3.50" step="0.05" value="0.00" />
+            </div>
+            <div class="slider-item">
+              <label><span>Speed (m/s)</span><strong id="valSpeed" class="mono">0.25</strong></label>
+              <input id="slSpeed" type="range" min="0.05" max="3.00" step="0.05" value="0.25" />
+            </div>
+            <div class="slider-item">
+              <label><span>Flow Disorder</span><strong id="valFlow" class="mono">0.78</strong></label>
+              <input id="slFlow" type="range" min="0.00" max="1.00" step="0.02" value="0.78" />
+            </div>
+            <div class="slider-item">
+              <label><span>Acceleration (m/s²)</span><strong id="valAccel" class="mono">-0.50</strong></label>
+              <input id="slAccel" type="range" min="-2.50" max="2.50" step="0.10" value="-0.50" />
+            </div>
+            <div class="slider-item">
+              <label><span>Bottleneck Index</span><strong id="valBottleneck" class="mono">0.55</strong></label>
+              <input id="slBottleneck" type="range" min="0.00" max="1.00" step="0.02" value="0.55" />
+            </div>
+          </div>
+
+          <div class="subcard card-pad" style="margin-top:12px;">
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <div>CROWD-RISE: <strong id="simCrScore" class="mono">--</strong> <span id="simCrCat" class="risk-pill risk-MODERATE">--</span></div>
+              <div>Random Forest: <span id="simRfCat" class="risk-pill risk-CRITICAL">--</span></div>
+              <div>Fused Decision: <span id="simFinalRisk" class="risk-pill risk-CRITICAL">--</span> (<strong id="simStampedeProb" class="mono">--%</strong>)</div>
+            </div>
+            <div id="simRfBars"></div>
+            <div id="simSubscores" class="subscore-grid"></div>
+            <div id="simInsightText" class="muted" style="margin-top:8px; font-size:12px;"></div>
+          </div>
+        </div>
+
+        <!-- CONFUSION MATRIX + FEATURE IMPORTANCES -->
+        <div class="panel card-pad" style="display:flex; flex-direction:column; gap:14px;">
+          <div>
+            <div class="card-head">
+              <span class="card-title">4-Class Out-of-Fold Confusion Matrix (96 Real Rows)</span>
+              <span class="mono muted" style="font-size:11.5px;">Rows: Actual · Cols: Predicted</span>
+            </div>
+            <table id="confusionMatrixTable" class="cm-table"></table>
+          </div>
+
+          <div>
+            <div class="card-head">
+              <span class="card-title">Random Forest Feature Importances</span>
+              <span class="mono muted" style="font-size:11.5px;">100 Trees · Balanced Weights</span>
+            </div>
+            <div id="featureImportanceBars"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIVERGENCE CASES TABLE -->
+      <div class="panel card-pad" style="margin-top:12px;">
+        <div class="card-head">
+          <div>
+            <span class="card-title">Audited CROWD-RISE vs. Random Forest Divergence Cases</span>
+            <div class="muted" style="font-size:12px;">Real CCTV observations where non-linear Random Forest corrected linear CROWD-RISE scores</div>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Frame</th>
+                <th>Zone</th>
+                <th>Density</th>
+                <th>Growth/s</th>
+                <th>Bottleneck</th>
+                <th>CROWD-RISE</th>
+                <th>RF Prediction</th>
+                <th>Physical Explanation</th>
+              </tr>
+            </thead>
+            <tbody id="divergenceBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FORECAST CHARTS & TABLE -->
+    <section id="tab-forecasts" class="tab-panel">
+      <div class="two-col">
+        <div class="panel card-pad">
+          <div class="card-head"><span class="card-title">Observed &amp; Multi-Horizon Density / Probability Forecast</span></div>
+          <img class="chart-img" src="assets/surgesense_forecast_chart.png" alt="SurgeSense Multi-Horizon Forecast Chart" />
+        </div>
+        <div class="panel card-pad">
+          <div class="card-head"><span class="card-title">Random Forest Cross-Validation &amp; Zone Risk Comparison</span></div>
+          <img class="chart-img" src="assets/surgesense_model_eval.png" alt="SurgeSense Random Forest Model Evaluation Chart" />
+        </div>
+      </div>
+
+      <div class="panel card-pad" style="margin-top:12px;">
+        <div class="card-head"><span class="card-title">Complete 6-Zone Multi-Horizon Forecast Breakdown</span></div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Zone</th>
+                <th>Pax</th>
+                <th>Density</th>
+                <th>Trend/min</th>
+                <th>Choke Prior</th>
+                <th>Now %</th>
+                <th>+30s %</th>
+                <th>+1m %</th>
+                <th>+2m %</th>
+                <th>+5m %</th>
+                <th>Risk</th>
+                <th>Est. TTC</th>
+              </tr>
+            </thead>
+            <tbody id="fullForecastBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ALERTS, MAINTENANCE & LIVE VIDEO UPLOAD -->
+    <section id="tab-ops" class="tab-panel">
+      <div class="two-col">
+        <div class="panel card-pad">
+          <div class="card-head">
+            <span class="card-title">Guard Deployment Action Queue</span>
+            <button id="downloadReportBtn" class="btn">Download Forecast JSON</button>
+          </div>
+          <div id="alertsQueueList"></div>
+
+          <div class="card-head" style="margin-top:14px;">
+            <span class="card-title">Live Operations Dispatch Log</span>
+          </div>
+          <div id="opsLogList" class="muted" style="font-size:12px;">No manual dispatches logged yet.</div>
+        </div>
+
+        <div class="panel card-pad" style="display:flex; flex-direction:column; gap:14px;">
+          <div>
+            <div class="card-head"><span class="card-title">Preventive Venue Maintenance Plan</span></div>
+            <div id="maintenanceList"></div>
+          </div>
+
+          <div class="subcard card-pad">
+            <div class="card-head" style="margin-bottom:6px;">
+              <span class="card-title">Run Live Video Analysis (Backend Mode)</span>
+            </div>
+            <p class="muted" style="font-size:12px; margin:0 0 8px;">
+              Upload any <code>.mp4</code> CCTV clip when connected to your local Python FastAPI/Starlette engine (<code>server.py</code>) to run live YOLOv8s + Random Forest forecasting.
+            </p>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+              <input id="backendUrlInput" class="text-input" type="text" placeholder="Optional backend URL (e.g. http://127.0.0.1:8000)" style="flex:1; min-width:210px;" />
+              <button id="connectBackendBtn" class="btn">Connect Backend</button>
+            </div>
+            <form id="videoUploadForm" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <input id="videoFileInput" class="text-input" type="file" accept="video/mp4,video/*" style="flex:1;" />
+              <button id="uploadSubmitBtn" type="submit" class="btn btn-primary">Analyze Video</button>
+            </form>
+            <div id="uploadStatus" class="muted" style="margin-top:8px; font-size:12px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

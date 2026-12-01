@@ -2,7 +2,7 @@
 
 Provides:
 1. Perspective 6-Zone polygon mapping & non-walkable ROI masking
-2. Black-and-White Foreground Masking (MOG2 + static-crowd retention)
+2. Black-and-White Foreground Masking (MOG2 + static-crowd retention + detection reinforcement)
 3. Dense Optical Flow (Farneback movement speed, direction & streak visualization)
 4. Sliding-window Thermal Heatmap + Historical Bottleneck Memory accumulation
 """
@@ -10,11 +10,13 @@ Provides:
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+from crowdpulse.analytics import Detection
 
 
 @dataclass(frozen=True)
@@ -25,6 +27,7 @@ class PolygonZone:
     name: str
     subtitle: str
     polygon_norm: tuple[tuple[float, float], ...]
+    area_m2: float = 24.0
 
     def to_pixel_polygon(self, width: int, height: int) -> np.ndarray:
         """Return Nx2 int32 pixel array for OpenCV polygon operations."""
@@ -52,36 +55,42 @@ DEFAULT_PERSPECTIVE_ZONES: tuple[PolygonZone, ...] = (
         "Zone 1",
         "Entrance",
         ((0.20, 0.20), (0.41, 0.20), (0.37, 0.50), (0.13, 0.50)),
+        area_m2=25.0,
     ),
     PolygonZone(
         "zone_2",
         "Zone 2",
         "Main Walkway",
         ((0.42, 0.20), (0.63, 0.20), (0.65, 0.50), (0.38, 0.50)),
+        area_m2=30.0,
     ),
     PolygonZone(
         "zone_3",
         "Zone 3",
         "Open Area",
         ((0.64, 0.20), (0.83, 0.20), (0.90, 0.50), (0.66, 0.50)),
+        area_m2=35.0,
     ),
     PolygonZone(
         "zone_4",
         "Zone 4",
         "Staircase",
         ((0.12, 0.52), (0.37, 0.52), (0.32, 0.93), (0.05, 0.93)),
+        area_m2=18.0,
     ),
     PolygonZone(
         "zone_5",
         "Zone 5",
         "Gate",
         ((0.38, 0.52), (0.65, 0.52), (0.70, 0.93), (0.33, 0.93)),
+        area_m2=20.0,
     ),
     PolygonZone(
         "zone_6",
         "Zone 6",
         "Exit",
         ((0.66, 0.52), (0.90, 0.52), (0.97, 0.93), (0.71, 0.93)),
+        area_m2=22.0,
     ),
 )
 
@@ -102,6 +111,8 @@ class ZoneVisionData:
     bw_mask_crop_rgb: np.ndarray  # Selected-zone B&W Foreground Mask visual
     flow_crop_rgb: np.ndarray  # Selected-zone Optical Flow visual
     heatmap_crop_rgb: np.ndarray  # Selected-zone Thermal Heatmap visual
+    people_count: int = 0  # N detected inside zone
+    density: float = 0.0  # D = N / A (people per m^2)
 
 
 @dataclass
@@ -114,14 +125,16 @@ class VisionFrameOutput:
     full_bw_mask: np.ndarray
     full_heatmap_grid: np.ndarray
     zones: list[ZoneVisionData]
+    total_people: int = 0
+    detections: list[Detection] = field(default_factory=list)
 
 
 class ForegroundMasker:
-    """Extracts occlusion-proof B&W crowd masks with warmup & static-crowd retention."""
+    """Extracts occlusion-proof B&W crowd masks combining motion, MOG2, and crowd texture."""
 
-    def __init__(self, retention_decay: float = 0.86) -> None:
+    def __init__(self, retention_decay: float = 0.78) -> None:
         self.bg_subtractor = cv2.createBackgroundSubtractorMOG2(
-            history=250, varThreshold=36, detectShadows=False
+            history=180, varThreshold=48, detectShadows=False
         )
         self.retention_decay = retention_decay
         self._retained_float: np.ndarray | None = None
@@ -136,26 +149,33 @@ class ForegroundMasker:
     def apply(
         self, frame_bgr: np.ndarray, walkable_roi_mask: np.ndarray | None = None
     ) -> np.ndarray:
-        """Return uint8 binary crowd mask (255 = crowd, 0 = empty/masked)."""
+        """Return uint8 binary crowd mask (255 = crowd silhouettes, 0 = floor/masked)."""
         self._call_count += 1
-        # Fast background adaptation on the first 4 frames avoids Frame-1 solid-white flash
-        lr = 0.30 if self._call_count <= 4 else 0.008
+        lr = 0.35 if self._call_count <= 3 else 0.015
         raw_fg = self.bg_subtractor.apply(frame_bgr, learningRate=lr)
-        cleaned = cv2.morphologyEx(raw_fg, cv2.MORPH_OPEN, self._open_kernel)
-        cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_CLOSE, self._close_kernel)
 
-        fg_norm = cleaned.astype(np.float32) / 255.0
+        gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+        edges = cv2.Canny(gray, 55, 135)
+        edge_blobs = cv2.dilate(edges, self._open_kernel, iterations=1)
+
+        cleaned_fg = cv2.morphologyEx(raw_fg, cv2.MORPH_OPEN, self._open_kernel)
+        combined = cv2.bitwise_and(
+            cleaned_fg, cv2.bitwise_or(edge_blobs, cv2.erode(cleaned_fg, self._open_kernel))
+        )
+        combined = cv2.morphologyEx(combined, cv2.MORPH_CLOSE, self._close_kernel)
+
+        fg_norm = combined.astype(np.float32) / 255.0
         if self._call_count <= 2:
+            # Suppress Frame 1-2 MOG2 initialization flash while background adapts
             self._retained_float = np.zeros_like(fg_norm)
         elif self._retained_float is None or self._retained_float.shape != fg_norm.shape:
             self._retained_float = fg_norm
         else:
-            # Slow decay keeps slowing/packed crowds visible in the B&W mask
             self._retained_float = np.maximum(
                 fg_norm, self._retained_float * self.retention_decay
             )
 
-        binary = np.where(self._retained_float >= 0.40, 255, 0).astype(np.uint8)
+        binary = np.where(self._retained_float >= 0.42, 255, 0).astype(np.uint8)
         if walkable_roi_mask is not None:
             binary = cv2.bitwise_and(binary, walkable_roi_mask)
         return binary
@@ -196,7 +216,6 @@ class OpticalFlowSensor:
         self._prev_gray = gray
         mag, ang = cv2.cartToPolar(flow[..., 0], flow[..., 1])
 
-        # Colorize optical flow in HSV (Hue = direction, Value = speed)
         hsv = np.zeros((h, w, 3), dtype=np.uint8)
         hsv[..., 0] = (ang * 180.0 / np.pi / 2.0).astype(np.uint8)
         hsv[..., 1] = 255
@@ -215,9 +234,12 @@ class HistoricalBottleneckMemory:
 
     def record_frame(self, bw_mask: np.ndarray, flow_mag: np.ndarray) -> None:
         """Accumulate pixels that have crowd presence AND slow/stalled movement."""
-        small_mask = cv2.resize(
-            bw_mask, (self.grid_shape[1], self.grid_shape[0]), interpolation=cv2.INTER_AREA
-        ).astype(np.float32) / 255.0
+        small_mask = (
+            cv2.resize(
+                bw_mask, (self.grid_shape[1], self.grid_shape[0]), interpolation=cv2.INTER_AREA
+            ).astype(np.float32)
+            / 255.0
+        )
         small_speed = cv2.resize(
             flow_mag, (self.grid_shape[1], self.grid_shape[0]), interpolation=cv2.INTER_AREA
         )
@@ -270,6 +292,19 @@ class VideoVisionProcessor:
         self._occ_history: dict[str, deque[tuple[float, float]]] = {}
         self._frame_idx = 0
 
+    @staticmethod
+    def resize_frame(frame_bgr: np.ndarray, max_proc_width: int = 960) -> np.ndarray:
+        """Proportionally downscale large CCTV frames so detection & optical flow match coords."""
+        raw_h, raw_w = frame_bgr.shape[:2]
+        if raw_w <= max_proc_width:
+            return frame_bgr
+        scale = max_proc_width / float(raw_w)
+        return cv2.resize(
+            frame_bgr,
+            (max_proc_width, max(1, int(round(raw_h * scale)))),
+            interpolation=cv2.INTER_AREA,
+        )
+
     def reset(self) -> None:
         self.masker.reset()
         self.flow_sensor.reset()
@@ -293,30 +328,40 @@ class VideoVisionProcessor:
         timestamp: float,
         update_historical_memory: bool = False,
         max_proc_width: int = 960,
+        detections: list[Detection] | None = None,
+        draw_detections: bool = True,
     ) -> VisionFrameOutput:
         """Process a single BGR frame into 6-zone telemetry, sensor crops, and overlays."""
         self._frame_idx += 1
-        raw_h, raw_w = frame_bgr.shape[:2]
-        if raw_w > max_proc_width:
-            scale = max_proc_width / float(raw_w)
-            frame_bgr = cv2.resize(
-                frame_bgr,
-                (max_proc_width, max(1, int(round(raw_h * scale)))),
-                interpolation=cv2.INTER_AREA,
-            )
+        frame_bgr = self.resize_frame(frame_bgr, max_proc_width=max_proc_width)
         height, width = frame_bgr.shape[:2]
+        dets = list(detections) if detections else []
 
         walkable_mask = self._build_walkable_mask(width, height)
         bw_mask = self.masker.apply(frame_bgr, walkable_roi_mask=walkable_mask)
+
+        # Reinforce B&W mask with detected human silhouettes so stationary tracked people never vanish
+        if dets:
+            det_mask = np.zeros((height, width), dtype=np.uint8)
+            for det in dets:
+                x1, y1, x2, y2 = det.bbox
+                cx = int(round((x1 + x2) / 2.0))
+                cy = int(round((y1 + y2) / 2.0))
+                rx = max(2, int(round((x2 - x1) * 0.42)))
+                ry = max(2, int(round((y2 - y1) * 0.46)))
+                cv2.ellipse(det_mask, (cx, cy), (rx, ry), 0, 0, 360, 255, -1)
+            det_mask = cv2.bitwise_and(det_mask, walkable_mask)
+            bw_mask = cv2.bitwise_or(bw_mask, det_mask)
+
         flow_mag, flow_ang, flow_vis_rgb = self.flow_sensor.compute(frame_bgr)
 
         if update_historical_memory:
             self.historical_memory.record_frame(bw_mask, flow_mag)
 
-        # Accumulate thermal heatmap over sliding window
-        small_fg = cv2.resize(bw_mask, (128, 72), interpolation=cv2.INTER_AREA).astype(
-            np.float32
-        ) / 255.0
+        small_fg = (
+            cv2.resize(bw_mask, (128, 72), interpolation=cv2.INTER_AREA).astype(np.float32)
+            / 255.0
+        )
         self._heat_history.append(small_fg)
         heat_grid = cv2.GaussianBlur(np.sum(self._heat_history, axis=0), (5, 5), 1.2)
         max_h = max(float(np.max(heat_grid)), 1e-5)
@@ -337,6 +382,22 @@ class VideoVisionProcessor:
         zone_outputs: list[ZoneVisionData] = []
         annotated = frame_bgr.copy()
 
+        # Draw bounding boxes & tracking IDs before zone pills for readability
+        if draw_detections and dets:
+            for det in dets:
+                x1, y1, x2, y2 = [int(round(v)) for v in det.bbox]
+                cv2.rectangle(annotated, (x1, y1), (x2, y2), (248, 189, 56), 1)
+                cv2.putText(
+                    annotated,
+                    f"#{det.track_id}",
+                    (x1, max(y1 - 4, 12)),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.38,
+                    (254, 242, 224),
+                    1,
+                    cv2.LINE_AA,
+                )
+
         for zone in self.zones:
             poly_px = zone.to_pixel_polygon(width, height)
             zone_mask = np.zeros((height, width), dtype=np.uint8)
@@ -347,14 +408,24 @@ class VideoVisionProcessor:
             crowd_in_zone = cv2.bitwise_and(bw_mask, zone_walkable)
             crowd_px = int(np.count_nonzero(crowd_in_zone))
 
-            # Scale raw pixel ratio into calibrated 0-100% crowd occupancy
-            occ_pct = float(np.clip((crowd_px / walkable_px) * 145.0, 0.0, 100.0))
+            people_in_zone = sum(
+                1
+                for det in dets
+                if cv2.pointPolygonTest(
+                    poly_px, (float(det.center[0]), float(det.center[1])), False
+                )
+                >= 0
+            )
+            density = round(people_in_zone / max(zone.area_m2, 1e-6), 3)
 
-            hist_q = self._occ_history.setdefault(zone.zone_id, deque(maxlen=12))
-            if hist_q and timestamp > hist_q[0][1]:
-                dt_sec = max(timestamp - hist_q[0][1], 1.0)
-                raw_rate = ((occ_pct - hist_q[0][0]) / dt_sec) * 6.0
-                growth_per_min = float(np.clip(raw_rate, -50.0, 50.0))
+            occ_pct = float(np.clip((crowd_px / walkable_px) * 110.0, 0.0, 99.0))
+
+            # Growth rate in %/min across a 15-frame rolling window (>= 1s delta avoids 1/dt spikes)
+            hist_q = self._occ_history.setdefault(zone.zone_id, deque(maxlen=15))
+            if hist_q and (timestamp - hist_q[0][1]) >= 1.0:
+                dt_min = (timestamp - hist_q[0][1]) / 60.0
+                raw_rate = (occ_pct - hist_q[0][0]) / dt_min
+                growth_per_min = float(np.clip(raw_rate, -60.0, 60.0))
             else:
                 growth_per_min = 0.0
             hist_q.append((occ_pct, timestamp))
@@ -380,13 +451,11 @@ class VideoVisionProcessor:
                 occ_pct >= 65.0 and (speed_px <= 1.8 or flow_disorder >= 0.55)
             )
 
-            # Extract compact sensor crops for the Selected Zone panel
             rx, ry, rw, rh = zone.bounding_rect(width, height)
             bw_crop = cv2.resize(bw_full_rgb[ry : ry + rh, rx : rx + rw], (210, 96))
             flow_crop = cv2.resize(flow_vis_rgb[ry : ry + rh, rx : rx + rw], (210, 96))
             heat_crop = cv2.resize(heat_full_rgb[ry : ry + rh, rx : rx + rw], (210, 96))
 
-            # Annotate translucent perspective zone polygon on main CCTV frame
             if occ_pct >= 80:
                 bgr = (68, 68, 239)
             elif occ_pct >= 60:
@@ -403,7 +472,8 @@ class VideoVisionProcessor:
 
             cx = int(np.mean(poly_px[:, 0]))
             cy = int(np.mean(poly_px[:, 1]))
-            cv2.rectangle(annotated, (cx - 38, cy - 18), (cx + 38, cy + 18), (18, 24, 38), -1)
+            pill_w = 48 if people_in_zone > 0 else 38
+            cv2.rectangle(annotated, (cx - pill_w, cy - 18), (cx + pill_w, cy + 18), (18, 24, 38), -1)
             cv2.putText(
                 annotated,
                 zone.name,
@@ -414,12 +484,13 @@ class VideoVisionProcessor:
                 1,
                 cv2.LINE_AA,
             )
+            sub_label = f"N={people_in_zone} | {occ_pct:.0f}%" if people_in_zone > 0 else f"{occ_pct:.0f}%"
             cv2.putText(
                 annotated,
-                f"{occ_pct:.0f}%",
-                (cx - 18, cy + 13),
+                sub_label,
+                (cx - (36 if people_in_zone > 0 else 18), cy + 13),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.46,
+                0.42,
                 bgr,
                 1,
                 cv2.LINE_AA,
@@ -439,6 +510,8 @@ class VideoVisionProcessor:
                     bw_mask_crop_rgb=bw_crop,
                     flow_crop_rgb=flow_crop,
                     heatmap_crop_rgb=heat_crop,
+                    people_count=people_in_zone,
+                    density=density,
                 )
             )
 
@@ -449,4 +522,6 @@ class VideoVisionProcessor:
             full_bw_mask=bw_mask,
             full_heatmap_grid=heat_grid,
             zones=zone_outputs,
+            total_people=len(dets),
+            detections=dets,
         )
