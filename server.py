@@ -34,7 +34,7 @@ if str(SRC_DIR) not in sys.path:
 from crowdpulse.analytics import ZoneMetrics
 from crowdpulse.config import DATA_DIR, RiskLevel
 from crowdpulse.crowd_rise import CrowdRiseEngine
-from crowdpulse.detector import BaseDetector, OpenCVHOGDetector, UltralyticsDetector
+from crowdpulse.detector import BaseDetector, OpenCVHOGDetector
 from crowdpulse.predictor import (
     DEFAULT_HORIZONS,
     HorizonForecast,
@@ -47,8 +47,10 @@ from crowdpulse.surgesense import (
     SURGESENSE_MEMORY_NPZ,
     SURGESENSE_ZONES,
     SurgeSenseAI,
+    _YoloPredictTracker,
     _floor_anchor,
     degrees_to_heading,
+    draw_corner_box,
     generate_guard_directive,
 )
 from crowdpulse.vision import ForegroundMasker, OpticalFlowSensor, VideoVisionProcessor
@@ -318,11 +320,17 @@ class _LiveWebcamProcessor:
 
     def _ensure_detector(self) -> BaseDetector:
         if self._detector is None:
-            try:
-                det = UltralyticsDetector(model_name="yolov8n.pt", conf=0.25, imgsz=480)
-                det._ensure_model()
-                self._detector = det
-            except Exception:
+            for model_name in ("yolov8s.pt", "yolov8n.pt"):
+                try:
+                    det = _YoloPredictTracker(
+                        model_name=model_name, conf=0.20, imgsz=640, tiled=False
+                    )
+                    det._ensure_model()
+                    self._detector = det
+                    break
+                except Exception:
+                    continue
+            if self._detector is None:
                 self._detector = OpenCVHOGDetector()
         return self._detector
 
@@ -665,20 +673,28 @@ class _LiveWebcamProcessor:
                     canvas = cv2.addWeighted(overlay, 0.14, canvas, 0.86, 0)
                 for det in dets:
                     x1, y1, x2, y2 = [int(round(v)) for v in det.bbox]
-                    cv2.rectangle(canvas, (x1, y1), (x2, y2), (255, 215, 65), 1)
+                    draw_corner_box(canvas, x1, y1, x2, y2)
+                    lbl_txt = f"#{det.track_id} {int(round(det.confidence * 100))}%"
+                    cv2.rectangle(
+                        canvas,
+                        (x1, max(y1 - 15, 0)),
+                        (x1 + len(lbl_txt) * 7 + 4, max(y1, 15)),
+                        (12, 18, 30),
+                        -1,
+                    )
                     cv2.putText(
                         canvas,
-                        f"#{det.track_id}",
-                        (x1 + 2, max(y1 - 4, 14)),
+                        lbl_txt,
+                        (x1 + 2, max(y1 - 4, 11)),
                         cv2.FONT_HERSHEY_SIMPLEX,
-                        0.40,
+                        0.36,
                         (255, 248, 225),
                         1,
                         cv2.LINE_AA,
                     )
                 canvas = self._draw_hud(
                     canvas,
-                    "LIVE CAMERA · YOLOv8 + SURGESENSE AI",
+                    "LIVE CAMERA · YOLOv8s + SURGESENSE AI",
                     (56, 189, 248),
                     zone_colors,
                     len(dets),

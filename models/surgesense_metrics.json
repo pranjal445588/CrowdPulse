@@ -1,61 +1,61 @@
 {
-  "accuracy": 1.0,
+  "accuracy": 0.9259,
   "real_video_samples": 96,
-  "avg_yolo_people_per_frame": 88.8,
-  "anchor_samples_added": 0,
+  "avg_yolo_people_per_frame": 124.9,
+  "anchor_samples_added": 35,
   "video_class_distribution": {
-    "LOW": 6,
+    "LOW": 3,
     "MODERATE": 45,
-    "HIGH": 19,
-    "CRITICAL": 26
+    "HIGH": 26,
+    "CRITICAL": 22
   },
-  "n_train": 76,
-  "n_test": 20,
+  "n_train": 104,
+  "n_test": 27,
   "feature_importances": {
-    "density": 0.4102,
-    "growth_rate": 0.0318,
-    "speed": 0.1045,
-    "flow_score": 0.2024,
-    "acceleration": 0.0388,
-    "bottleneck": 0.2123
+    "density": 0.3777,
+    "growth_rate": 0.091,
+    "speed": 0.0784,
+    "flow_score": 0.2524,
+    "acceleration": 0.0322,
+    "bottleneck": 0.1684
   },
   "classification_report": {
     "CRITICAL": {
-      "precision": 1.0,
+      "precision": 0.8333333333333334,
       "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 6.0
+      "f1-score": 0.9090909090909091,
+      "support": 5.0
     },
     "HIGH": {
       "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 4.0
+      "recall": 0.8,
+      "f1-score": 0.8888888888888888,
+      "support": 5.0
     },
     "LOW": {
-      "precision": 1.0,
+      "precision": 0.8888888888888888,
       "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 1.0
+      "f1-score": 0.9411764705882353,
+      "support": 8.0
     },
     "MODERATE": {
       "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
+      "recall": 0.8888888888888888,
+      "f1-score": 0.9411764705882353,
       "support": 9.0
     },
-    "accuracy": 1.0,
+    "accuracy": 0.9259259259259259,
     "macro avg": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 20.0
+      "precision": 0.9305555555555556,
+      "recall": 0.9222222222222222,
+      "f1-score": 0.9200831847890671,
+      "support": 27.0
     },
     "weighted avg": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 20.0
+      "precision": 0.9362139917695473,
+      "recall": 0.9259259259259259,
+      "f1-score": 0.9255518144407033,
+      "support": 27.0
     }
   }
 }

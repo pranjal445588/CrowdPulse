@@ -17,6 +17,8 @@ from crowdpulse.config import RiskLevel
 from crowdpulse.detector import BaseDetector
 from crowdpulse.surgesense import (
     SurgeSenseAI,
+    _YoloPredictTracker,
+    _is_plausible_human_box,
     _nms_xyxy,
     degrees_to_heading,
     estimate_time_to_critical,
@@ -135,3 +137,48 @@ def test_surgesense_end_to_end_extract_train_predict(tmp_path: Path) -> None:
     for z in latest.zones:
         assert f"toward {z.zone_name}" not in z.guard_directive
         assert f"via {z.zone_name}" not in z.guard_directive
+
+
+def test_surgesense_refined_nms_geometry_and_coasting() -> None:
+    # Reject skinny vertical pillars (ar > 4.6) & flat horizontal rails, keep 10x22 distant humans
+    assert _is_plausible_human_box((100, 100, 110, 122), 1920, 1080) is True
+    assert _is_plausible_human_box((50, 50, 62, 190), 1920, 1080) is False  # ar=11.7 pillar
+    assert _is_plausible_human_box((50, 50, 140, 75), 1920, 1080) is False  # ar=0.28 flat rail
+    assert _is_plausible_human_box((50, 1020, 120, 1075), 1920, 1080) is True  # bottom fg shoulder
+
+    # Suppress nested torso-in-body duplicate (IoMin > 0.78) while keeping side-by-side neighbors
+    kept = _nms_xyxy(
+        [(100, 100, 180, 300), (112, 120, 168, 220), (195, 105, 265, 295)],
+        [0.92, 0.74, 0.88],
+        iou_thr=0.45,
+        ioa_thr=0.78,
+    )
+    assert kept == [0, 2]
+
+    # Verify EMA smoothing + 1-frame occlusion coasting for confirmed track IDs
+    tracker = _YoloPredictTracker(tiled=False, ema_alpha=0.50, max_missed=2)
+    tracker._model = object()
+    seq = [
+        ([(100.0, 100.0, 140.0, 200.0)], [0.90]),
+        ([(104.0, 100.0, 144.0, 200.0)], [0.90]),
+        ([], []),  # brief occlusion frame -> confirmed track (hits>=2) coasts once
+    ]
+    step = {"i": 0}
+
+    def _stub_predict(_img, imgsz=640, ox=0, oy=0, conf_override=None):
+        out = seq[step["i"]]
+        step["i"] += 1
+        return out
+
+    tracker._predict_single = _stub_predict  # type: ignore[method-assign]
+    blank = np.zeros((360, 640, 3), dtype=np.uint8)
+
+    d1 = tracker.detect_and_track(blank)
+    assert len(d1) == 1 and d1[0].track_id == 1
+
+    d2 = tracker.detect_and_track(blank)
+    assert len(d2) == 1 and d2[0].track_id == 1
+    assert 101.0 < d2[0].bbox[0] < 103.5  # EMA smoothed midpoint (102.0)
+
+    d3 = tracker.detect_and_track(blank)
+    assert len(d3) == 1 and d3[0].track_id == 1  # Coasted through 1-frame occlusion!

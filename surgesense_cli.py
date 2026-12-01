@@ -42,10 +42,10 @@ def main() -> None:
     parser.add_argument("--train-stride", type=int, default=8)
     parser.add_argument("--predict-frames", type=int, default=45)
     parser.add_argument("--predict-stride", type=int, default=3)
-    parser.add_argument("--detect-every", type=int, default=2)
+    parser.add_argument("--detect-every", type=int, default=1)
     parser.add_argument("--imgsz", type=int, default=1280)
-    parser.add_argument("--conf", type=float, default=0.20)
-    parser.add_argument("--no-tile", action="store_true", help="Disable 2x2 overlapping tiles.")
+    parser.add_argument("--conf", type=float, default=0.18)
+    parser.add_argument("--no-tile", action="store_true", help="Disable 3x2 overlapping tiles.")
     parser.add_argument("--policy", type=str, default="conservative")
     parser.add_argument(
         "--save-video",

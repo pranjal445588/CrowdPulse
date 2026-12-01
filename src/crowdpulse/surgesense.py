@@ -51,22 +51,22 @@ SURGESENSE_ZONES: tuple[PolygonZone, ...] = (
         "zone_1",
         "Zone 1",
         "Upper-Left Hall",
-        ((0.02, 0.10), (0.33, 0.10), (0.31, 0.49), (0.00, 0.49)),
-        area_m2=20.0,
+        ((0.02, 0.06), (0.33, 0.06), (0.31, 0.49), (0.00, 0.49)),
+        area_m2=34.0,
     ),
     PolygonZone(
         "zone_2",
         "Zone 2",
         "Upper-Center Hall",
-        ((0.33, 0.10), (0.67, 0.10), (0.68, 0.49), (0.31, 0.49)),
-        area_m2=20.0,
+        ((0.33, 0.06), (0.67, 0.06), (0.68, 0.49), (0.31, 0.49)),
+        area_m2=34.0,
     ),
     PolygonZone(
         "zone_3",
         "Zone 3",
         "Upper-Right Doors",
-        ((0.67, 0.10), (0.98, 0.10), (1.00, 0.49), (0.68, 0.49)),
-        area_m2=20.0,
+        ((0.67, 0.06), (0.98, 0.06), (1.00, 0.49), (0.68, 0.49)),
+        area_m2=34.0,
     ),
     PolygonZone(
         "zone_4",
@@ -113,18 +113,35 @@ def _bbox_iou(a: tuple[float, float, float, float], b: tuple[float, float, float
     return inter / (area_a + area_b - inter)
 
 
+def _is_plausible_human_box(
+    box: tuple[float, float, float, float], frame_w: int, frame_h: int
+) -> bool:
+    """Filter out skinny vertical pillars, flat railing boxes, and oversized artifacts."""
+    bw = box[2] - box[0]
+    bh = box[3] - box[1]
+    if bw < 9.0 or bh < 14.0 or bw > 0.42 * frame_w or bh > 0.72 * frame_h:
+        return False
+    ar = bh / max(bw, 1e-5)
+    min_ar = 0.55 if box[3] >= 0.95 * frame_h else 0.80
+    return min_ar <= ar <= 4.6
+
+
 def _nms_xyxy(
     boxes: list[tuple[float, float, float, float]],
     scores: list[float],
-    iou_thr: float = 0.50,
+    iou_thr: float = 0.45,
+    ioa_thr: float = 0.78,
 ) -> list[int]:
-    """Fast NumPy non-maximum suppression returning kept box indices."""
+    """Containment-aware NumPy NMS deduplicating overlaps and nested torso-in-body boxes."""
     if not boxes:
         return []
     b = np.array(boxes, dtype=np.float32)
     s = np.array(scores, dtype=np.float32)
     x1, y1, x2, y2 = b[:, 0], b[:, 1], b[:, 2], b[:, 3]
-    areas = np.maximum(0.0, x2 - x1) * np.maximum(0.0, y2 - y1)
+    widths = np.maximum(0.0, x2 - x1)
+    heights = np.maximum(0.0, y2 - y1)
+    cx = 0.5 * (x1 + x2)
+    areas = widths * heights
     order = s.argsort()[::-1]
     keep: list[int] = []
     while order.size > 0:
@@ -139,37 +156,62 @@ def _nms_xyxy(
         yy2 = np.minimum(y2[i], y2[rest])
         inter = np.maximum(0.0, xx2 - xx1) * np.maximum(0.0, yy2 - yy1)
         iou = inter / (areas[i] + areas[rest] - inter + 1e-6)
-        order = rest[iou <= iou_thr]
+        min_area = np.minimum(areas[i], areas[rest])
+        max_area = np.maximum(areas[i], areas[rest])
+        iomin = inter / (min_area + 1e-6)
+        aligned = np.abs(cx[i] - cx[rest]) < 0.35 * np.maximum(widths[i], widths[rest])
+        nested_dup = (iomin > ioa_thr) & aligned & ((min_area / (max_area + 1e-6)) > 0.18)
+        order = rest[(iou <= iou_thr) & (~nested_dup)]
     return keep
 
 
+@dataclass
+class _TrackEntry:
+    bbox: tuple[float, float, float, float]
+    vx: float = 0.0
+    vy: float = 0.0
+    conf: float = 1.0
+    hits: int = 1
+    missed: int = 0
+
+
 class _YoloPredictTracker(BaseDetector):
-    """High-recall SAHI-style global + 2x2 tiled YOLOv8s predictor with IoU/centroid tracking."""
+    """High-recall SAHI-style global + batched 3x2 tiled YOLOv8s predictor with EMA tracker."""
 
     def __init__(
         self,
         model_name: str = "yolov8s.pt",
-        conf: float = 0.20,
+        conf: float = 0.18,
+        tile_conf: float = 0.14,
         imgsz: int = 1280,
         tiled: bool = True,
-        tile_imgsz: int = 960,
-        nms_iou: float = 0.50,
+        tile_grid: tuple[int, int] = (3, 2),
+        tile_overlap: float = 0.22,
+        tile_imgsz: int = 832,
+        nms_iou: float = 0.45,
+        ioa_thr: float = 0.78,
+        ema_alpha: float = 0.68,
         max_det: int = 300,
         max_match_dist: float = 95.0,
         max_missed: int = 2,
     ) -> None:
         self.model_name = model_name
         self.conf = conf
+        self.tile_conf = tile_conf
         self.imgsz = imgsz
         self.tiled = tiled
+        self.tile_grid = tile_grid
+        self.tile_overlap = tile_overlap
         self.tile_imgsz = tile_imgsz
         self.nms_iou = nms_iou
+        self.ioa_thr = ioa_thr
+        self.ema_alpha = ema_alpha
         self.max_det = max_det
         self.max_match_dist = max_match_dist
         self.max_missed = max_missed
         self._model = None
         self._next_id = 1
-        self._active_tracks: dict[int, tuple[tuple[float, float, float, float], int]] = {}
+        self._active_tracks: dict[int, _TrackEntry] = {}
 
     def _ensure_model(self) -> None:
         if self._model is None:
@@ -181,24 +223,17 @@ class _YoloPredictTracker(BaseDetector):
         self._active_tracks.clear()
         self._next_id = 1
 
-    def _predict_single(
-        self, img_bgr: np.ndarray, imgsz: int, ox: int = 0, oy: int = 0
+    @staticmethod
+    def _extract_result_boxes(
+        res_item, ox: int = 0, oy: int = 0
     ) -> tuple[list[tuple[float, float, float, float]], list[float]]:
-        res = self._model.predict(
-            img_bgr,
-            classes=[0],
-            conf=self.conf,
-            imgsz=imgsz,
-            max_det=self.max_det,
-            verbose=False,
-        )
         boxes_out: list[tuple[float, float, float, float]] = []
         scores_out: list[float] = []
-        if res and res[0].boxes is not None:
-            xyxy = res[0].boxes.xyxy.cpu().numpy()
+        if res_item is not None and res_item.boxes is not None:
+            xyxy = res_item.boxes.xyxy.cpu().numpy()
             confs = (
-                res[0].boxes.conf.cpu().numpy()
-                if res[0].boxes.conf is not None
+                res_item.boxes.conf.cpu().numpy()
+                if res_item.boxes.conf is not None
                 else np.ones(len(xyxy))
             )
             for b, c in zip(xyxy, confs):
@@ -208,75 +243,207 @@ class _YoloPredictTracker(BaseDetector):
                 scores_out.append(float(c))
         return boxes_out, scores_out
 
+    def _predict_single(
+        self,
+        img_bgr: np.ndarray,
+        imgsz: int,
+        ox: int = 0,
+        oy: int = 0,
+        conf_override: float | None = None,
+    ) -> tuple[list[tuple[float, float, float, float]], list[float]]:
+        res = self._model.predict(
+            img_bgr,
+            classes=[0],
+            conf=self.conf if conf_override is None else conf_override,
+            imgsz=imgsz,
+            max_det=self.max_det,
+            verbose=False,
+        )
+        return self._extract_result_boxes(res[0] if res else None, ox=ox, oy=oy)
+
+    def _collect_tiled_candidates(
+        self, frame_bgr: np.ndarray, w: int, h: int
+    ) -> tuple[list[tuple[float, float, float, float]], list[float]]:
+        nx, ny = max(self.tile_grid[0], 1), max(self.tile_grid[1], 1)
+        ov = self.tile_overlap
+        tw = min(w, int(round((w / float(nx)) * (1.0 + ov))))
+        th = min(h, int(round((h / float(ny)) * (1.0 + ov))))
+        xs = [0] if nx == 1 else [int(round(i * (w - tw) / (nx - 1))) for i in range(nx)]
+        ys = [0] if ny == 1 else [int(round(j * (h - th) / (ny - 1))) for j in range(ny)]
+        coords = [(x0, y0) for y0 in ys for x0 in xs]
+        tiles = [frame_bgr[y0 : y0 + th, x0 : x0 + tw] for x0, y0 in coords]
+
+        boxes_out: list[tuple[float, float, float, float]] = []
+        scores_out: list[float] = []
+
+        if self._model is not None:
+            results = self._model.predict(
+                tiles,
+                classes=[0],
+                conf=self.tile_conf,
+                imgsz=self.tile_imgsz,
+                max_det=self.max_det,
+                verbose=False,
+            )
+            raw_tile_preds = [
+                self._extract_result_boxes(r, ox=0, oy=0) for r in results
+            ]
+        else:
+            raw_tile_preds = [
+                self._predict_single(tile, imgsz=self.tile_imgsz, ox=0, oy=0)
+                for tile in tiles
+            ]
+
+        for (x0, y0), (tb, ts) in zip(coords, raw_tile_preds):
+            for (bx1, by1, bx2, by2), sc in zip(tb, ts):
+                # Reject partial silhouettes sliced along an interior tile boundary
+                clipped_interior = (
+                    (x0 > 0 and bx1 < 6.0)
+                    or (x0 + tw < w and bx2 > tw - 6.0)
+                    or (y0 > 0 and by1 < 6.0)
+                    or (y0 + th < h and by2 > th - 6.0)
+                )
+                if clipped_interior:
+                    continue
+                boxes_out.append((bx1 + x0, by1 + y0, bx2 + x0, by2 + y0))
+                scores_out.append(sc)
+        return boxes_out, scores_out
+
     def detect_and_track(self, frame_bgr: np.ndarray) -> list[Detection]:
         self._ensure_model()
         h, w = frame_bgr.shape[:2]
 
         all_boxes, all_scores = self._predict_single(frame_bgr, imgsz=self.imgsz)
 
-        # Overlapping 2x2 tiles boost recall on distant upper-concourse & crowded stairs
-        if self.tiled and w >= 1000:
-            overlap = 0.18
-            tw = min(w, int(w * 0.5 * (1.0 + overlap)))
-            th = min(h, int(h * 0.5 * (1.0 + overlap)))
-            xs = [0, max(0, w - tw)]
-            ys = [0, max(0, h - th)]
-            for y0 in ys:
-                for x0 in xs:
-                    tile = frame_bgr[y0 : y0 + th, x0 : x0 + tw]
-                    tb, ts = self._predict_single(tile, imgsz=self.tile_imgsz, ox=x0, oy=y0)
-                    all_boxes.extend(tb)
-                    all_scores.extend(ts)
+        # Overlapping batched 3x2 tiles boost recall on distant upper concourse & crowded stairs
+        if self.tiled and w >= 900:
+            tb, ts = self._collect_tiled_candidates(frame_bgr, w, h)
+            all_boxes.extend(tb)
+            all_scores.extend(ts)
 
-        # Filter implausible oversized false positives or tiny noise artifacts
         filtered_boxes: list[tuple[float, float, float, float]] = []
         filtered_scores: list[float] = []
         for box, sc in zip(all_boxes, all_scores):
-            bw = box[2] - box[0]
-            bh = box[3] - box[1]
-            if 12.0 <= bw <= 0.45 * w and 18.0 <= bh <= 0.78 * h:
+            if _is_plausible_human_box(box, w, h):
                 filtered_boxes.append(box)
                 filtered_scores.append(sc)
 
-        kept_idx = _nms_xyxy(filtered_boxes, filtered_scores, iou_thr=self.nms_iou)
+        kept_idx = _nms_xyxy(
+            filtered_boxes,
+            filtered_scores,
+            iou_thr=self.nms_iou,
+            ioa_thr=self.ioa_thr,
+        )
         detections_raw = [(filtered_boxes[i], filtered_scores[i]) for i in kept_idx]
 
-        assigned: list[Detection] = []
-        used_tids: set[int] = set()
-        new_active: dict[int, tuple[tuple[float, float, float, float], int]] = {}
-
-        for bbox, conf in detections_raw:
-            cx = (bbox[0] + bbox[2]) / 2.0
-            cy = (bbox[1] + bbox[3]) / 2.0
-            best_tid: int | None = None
-            best_score = -1.0
-
-            for tid, (prev_box, _) in self._active_tracks.items():
-                if tid in used_tids:
-                    continue
-                px = (prev_box[0] + prev_box[2]) / 2.0
-                py = (prev_box[1] + prev_box[3]) / 2.0
+        # Global best-pair assignment using constant-velocity prediction + IoU/distance affinity
+        candidate_pairs: list[tuple[float, int, int]] = []
+        for d_idx, (bbox, _) in enumerate(detections_raw):
+            bw = bbox[2] - bbox[0]
+            bh = bbox[3] - bbox[1]
+            cx = 0.5 * (bbox[0] + bbox[2])
+            cy = 0.5 * (bbox[1] + bbox[3])
+            for tid, tr in self._active_tracks.items():
+                tbw = tr.bbox[2] - tr.bbox[0]
+                tbh = tr.bbox[3] - tr.bbox[1]
+                pred_box = (
+                    tr.bbox[0] + tr.vx,
+                    tr.bbox[1] + tr.vy,
+                    tr.bbox[2] + tr.vx,
+                    tr.bbox[3] + tr.vy,
+                )
+                px = 0.5 * (pred_box[0] + pred_box[2])
+                py = 0.5 * (pred_box[1] + pred_box[3])
                 dist = math.hypot(cx - px, cy - py)
-                iou = _bbox_iou(bbox, prev_box)
-                if dist <= self.max_match_dist or iou > 0.15:
-                    score = iou * 2.0 + (1.0 - min(dist / self.max_match_dist, 1.0))
-                    if score > best_score:
-                        best_score = score
-                        best_tid = tid
+                iou = _bbox_iou(bbox, pred_box)
+                gate = min(
+                    self.max_match_dist,
+                    max(28.0, 1.35 * max(bw, bh, tbw, tbh)),
+                )
+                if dist <= gate or iou > 0.12:
+                    affinity = (
+                        iou * 2.2
+                        + (1.0 - min(dist / max(gate, 1.0), 1.0))
+                        + (0.15 if tr.hits >= 2 else 0.0)
+                    )
+                    candidate_pairs.append((affinity, tid, d_idx))
 
-            if best_tid is None:
-                best_tid = self._next_id
+        candidate_pairs.sort(key=lambda item: item[0], reverse=True)
+        matched_tids: set[int] = set()
+        matched_d_idxs: set[int] = set()
+        matches: dict[int, int] = {}
+        for _, tid, d_idx in candidate_pairs:
+            if tid in matched_tids or d_idx in matched_d_idxs:
+                continue
+            matched_tids.add(tid)
+            matched_d_idxs.add(d_idx)
+            matches[d_idx] = tid
+
+        assigned: list[Detection] = []
+        new_tracks: dict[int, _TrackEntry] = {}
+        alpha = self.ema_alpha
+
+        for d_idx, (bbox, conf) in enumerate(detections_raw):
+            tid = matches.get(d_idx)
+            if tid is not None:
+                prev = self._active_tracks[tid]
+                old_cx = 0.5 * (prev.bbox[0] + prev.bbox[2])
+                old_cy = 0.5 * (prev.bbox[1] + prev.bbox[3])
+                new_cx = 0.5 * (bbox[0] + bbox[2])
+                new_cy = 0.5 * (bbox[1] + bbox[3])
+                nvx = 0.55 * (new_cx - old_cx) + 0.45 * prev.vx
+                nvy = 0.55 * (new_cy - old_cy) + 0.45 * prev.vy
+                smooth_box = (
+                    alpha * bbox[0] + (1.0 - alpha) * prev.bbox[0],
+                    alpha * bbox[1] + (1.0 - alpha) * prev.bbox[1],
+                    alpha * bbox[2] + (1.0 - alpha) * prev.bbox[2],
+                    alpha * bbox[3] + (1.0 - alpha) * prev.bbox[3],
+                )
+                new_tracks[tid] = _TrackEntry(
+                    bbox=smooth_box,
+                    vx=nvx,
+                    vy=nvy,
+                    conf=conf,
+                    hits=prev.hits + 1,
+                    missed=0,
+                )
+                assigned.append(Detection(track_id=tid, bbox=smooth_box, confidence=conf))
+            else:
+                new_id = self._next_id
                 self._next_id += 1
+                new_tracks[new_id] = _TrackEntry(bbox=bbox, conf=conf, hits=1, missed=0)
+                assigned.append(Detection(track_id=new_id, bbox=bbox, confidence=conf))
 
-            used_tids.add(best_tid)
-            new_active[best_tid] = (bbox, 0)
-            assigned.append(Detection(track_id=best_tid, bbox=bbox, confidence=conf))
+        # 1-frame occlusion coasting for confirmed tracks prevents flicker in dense crushes
+        for tid, tr in self._active_tracks.items():
+            if tid in matched_tids:
+                continue
+            missed_next = tr.missed + 1
+            if missed_next <= self.max_missed:
+                coast_box = (
+                    max(0.0, min(float(w - 2), tr.bbox[0] + tr.vx)),
+                    max(0.0, min(float(h - 2), tr.bbox[1] + tr.vy)),
+                    max(2.0, min(float(w), tr.bbox[2] + tr.vx)),
+                    max(2.0, min(float(h), tr.bbox[3] + tr.vy)),
+                )
+                new_tracks[tid] = _TrackEntry(
+                    bbox=coast_box,
+                    vx=tr.vx * 0.7,
+                    vy=tr.vy * 0.7,
+                    conf=tr.conf,
+                    hits=tr.hits,
+                    missed=missed_next,
+                )
+                if missed_next == 1 and tr.hits >= 2:
+                    assigned.append(
+                        Detection(
+                            track_id=tid,
+                            bbox=coast_box,
+                            confidence=tr.conf * 0.82,
+                        )
+                    )
 
-        for tid, (prev_box, missed) in self._active_tracks.items():
-            if tid not in used_tids and missed + 1 <= self.max_missed:
-                new_active[tid] = (prev_box, missed + 1)
-
-        self._active_tracks = new_active
+        self._active_tracks = new_tracks
         return assigned
 
 
@@ -499,13 +666,37 @@ def _scale_detections(
     ]
 
 
+def draw_corner_box(
+    canvas: np.ndarray,
+    x1: int,
+    y1: int,
+    x2: int,
+    y2: int,
+    box_color: tuple[int, int, int] = (195, 220, 90),
+    corner_color: tuple[int, int, int] = (55, 215, 255),
+) -> None:
+    """Draw a clean thin bounding box with bright tactical corner L-brackets."""
+    cv2.rectangle(canvas, (x1, y1), (x2, y2), box_color, 1)
+    bw = max(1, x2 - x1)
+    bh = max(1, y2 - y1)
+    clen = max(3, min(9, int(min(bw, bh) * 0.24)))
+    for px, py, sx, sy in (
+        (x1, y1, 1, 1),
+        (x2, y1, -1, 1),
+        (x1, y2, 1, -1),
+        (x2, y2, -1, -1),
+    ):
+        cv2.line(canvas, (px, py), (px + sx * clen, py), corner_color, 2)
+        cv2.line(canvas, (px, py), (px, py + sy * clen), corner_color, 2)
+
+
 class SurgeSenseAI:
     """Standalone SurgeSense AI engine: Tiled YOLOv8s + Video RF Training + Zone Prediction."""
 
     def __init__(
         self,
         model_name: str = "yolov8s.pt",
-        yolo_conf: float = 0.20,
+        yolo_conf: float = 0.18,
         yolo_imgsz: int = 1280,
         tiled: bool = True,
         zones: tuple[PolygonZone, ...] = SURGESENSE_ZONES,
@@ -544,20 +735,29 @@ class SurgeSenseAI:
     def _compute_native_kinematics(
         self, detections: list[Detection], timestamp: float
     ) -> dict[int, tuple[float, float, float, float]]:
-        """Return {track_id: (vx_mps, vy_mps, speed_mps, accel_mps2)} on native-res detections."""
+        """Return {track_id: (vx_mps, vy_mps, speed_mps, accel_mps2)} with EMA smoothing."""
         kin: dict[int, tuple[float, float, float, float]] = {}
         for det in detections:
             xc, yc = _floor_anchor(det)
             prev = self._track_prev.get(det.track_id)
             if prev is not None and timestamp > prev[3]:
                 dt = timestamp - prev[3]
-                dx_m = (xc - prev[0]) / self.px_per_meter
-                dy_m = (yc - prev[1]) / self.px_per_meter
-                vx = dx_m / dt
-                vy = dy_m / dt
-                spd = math.hypot(vx, vy)
+                dx_px = xc - prev[0]
+                dy_px = yc - prev[1]
+                vx = (dx_px / self.px_per_meter) / dt
+                vy = (dy_px / self.px_per_meter) / dt
+                raw_spd = math.hypot(vx, vy)
+                spd = min(raw_spd, 3.2)
+                if raw_spd > 3.2 and raw_spd > 1e-6:
+                    scale_s = 3.2 / raw_spd
+                    vx *= scale_s
+                    vy *= scale_s
                 acc = (spd - prev[2]) / dt
-                self._track_vel[det.track_id] = (xc - prev[0], yc - prev[1])
+                old_vx, old_vy = self._track_vel.get(det.track_id, (dx_px, dy_px))
+                self._track_vel[det.track_id] = (
+                    0.55 * dx_px + 0.45 * old_vx,
+                    0.55 * dy_px + 0.45 * old_vy,
+                )
             else:
                 vx, vy, spd, acc = 0.0, 0.0, 0.0, 0.0
                 self._track_vel[det.track_id] = (0.0, 0.0)
@@ -705,20 +905,28 @@ class SurgeSenseAI:
             tag = f"{zp.zone_name} • {zp.subtitle} | N={zp.people_count} | {zp.final_risk} | CR:{zp.crowd_rise_score:.0f}"
             zone_tags.append(((x0, y0), bgr, tag))
 
-        # 2. Crisp YOLOv8s boxes, foot-anchor dots, and selective foreground IDs/arrows
+        # 2. Crisp YOLOv8s corner-bracket boxes, foot-anchor dots, and foreground IDs/arrows
         scaled_dets = _scale_detections(native_dets, raw_w, raw_h, out_width, out_h)
         for det in scaled_dets:
             x1, y1, x2, y2 = [int(round(v)) for v in det.bbox]
             bh = y2 - y1
-            cv2.rectangle(canvas, (x1, y1), (x2, y2), (255, 215, 65), 1)
+            draw_corner_box(canvas, x1, y1, x2, y2)
             ax, ay = _floor_anchor(det)
-            cv2.circle(canvas, (int(round(ax)), int(round(ay))), 2, (255, 235, 120), -1)
+            cv2.circle(canvas, (int(round(ax)), int(round(ay))), 2, (55, 215, 255), -1)
 
-            if bh >= 58:
+            if bh >= 68:
+                tag_txt = f"#{det.track_id}"
+                cv2.rectangle(
+                    canvas,
+                    (x1, max(y1 - 14, 0)),
+                    (x1 + len(tag_txt) * 7 + 4, max(y1, 14)),
+                    (12, 18, 30),
+                    -1,
+                )
                 cv2.putText(
                     canvas,
-                    f"#{det.track_id}",
-                    (x1 + 1, max(y1 - 3, 12)),
+                    tag_txt,
+                    (x1 + 2, max(y1 - 3, 11)),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     0.34,
                     (255, 248, 225),
@@ -766,7 +974,7 @@ class SurgeSenseAI:
             if report.estimated_time_to_critical_min is not None
             else "Stable"
         )
-        mode_tag = "Tiled 2x2" if self.tiled else f"imgsz={self.yolo_imgsz}"
+        mode_tag = "Tiled 3x2" if self.tiled else f"imgsz={self.yolo_imgsz}"
         hud = (
             f"SurgeSense AI | {self.model_name} ({mode_tag}) | People: {report.total_people} | "
             f"Overall: {report.overall_risk} ({report.overall_risk_score:.1f}/100) | TTC: {ttc_txt}"
@@ -944,7 +1152,7 @@ class SurgeSenseAI:
         video_path: Path,
         max_frames: int = 45,
         frame_stride: int = 3,
-        detect_every: int = 2,
+        detect_every: int = 1,
         model_path: Path = SURGESENSE_MODEL_PATH,
         save_report_path: Path | None = SURGESENSE_REPORT_PATH,
         save_annotated_video_path: Path | None = None,

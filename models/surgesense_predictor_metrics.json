@@ -1,16 +1,16 @@
 {
   "n_real_rows": 96,
-  "n_anchor_rows": 0,
+  "n_anchor_rows": 3,
   "class_distribution": {
-    "LOW": 6,
+    "LOW": 3,
     "MODERATE": 45,
-    "HIGH": 19,
-    "CRITICAL": 26
+    "HIGH": 26,
+    "CRITICAL": 22
   },
   "cv_folds": 5,
-  "cv_accuracy_mean": 0.8853,
-  "cv_accuracy_std": 0.0397,
-  "holdout_accuracy": 1.0,
+  "cv_accuracy_mean": 0.9295,
+  "cv_accuracy_std": 0.0508,
+  "holdout_accuracy": 0.95,
   "labels": [
     "LOW",
     "MODERATE",
@@ -19,130 +19,130 @@
   ],
   "confusion_matrix": [
     [
-      4,
-      2,
+      5,
+      1,
       0,
       0
     ],
     [
-      2,
-      42,
       1,
+      44,
+      0,
       0
     ],
     [
       0,
       1,
-      16,
-      2
+      24,
+      1
     ],
     [
       0,
       0,
       3,
-      23
+      19
     ]
   ],
   "classification_report": {
     "LOW": {
-      "precision": 0.6666666666666666,
-      "recall": 0.6666666666666666,
-      "f1-score": 0.6666666666666666,
+      "precision": 0.8333333333333334,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.8333333333333334,
       "support": 6.0
     },
     "MODERATE": {
-      "precision": 0.9333333333333333,
-      "recall": 0.9333333333333333,
-      "f1-score": 0.9333333333333333,
+      "precision": 0.9565217391304348,
+      "recall": 0.9777777777777777,
+      "f1-score": 0.967032967032967,
       "support": 45.0
     },
     "HIGH": {
-      "precision": 0.8,
-      "recall": 0.8421052631578947,
-      "f1-score": 0.8205128205128205,
-      "support": 19.0
-    },
-    "CRITICAL": {
-      "precision": 0.92,
-      "recall": 0.8846153846153846,
-      "f1-score": 0.9019607843137255,
+      "precision": 0.8888888888888888,
+      "recall": 0.9230769230769231,
+      "f1-score": 0.9056603773584906,
       "support": 26.0
     },
-    "accuracy": 0.8854166666666666,
+    "CRITICAL": {
+      "precision": 0.95,
+      "recall": 0.8636363636363636,
+      "f1-score": 0.9047619047619048,
+      "support": 22.0
+    },
+    "accuracy": 0.9292929292929293,
     "macro avg": {
-      "precision": 0.8300000000000001,
-      "recall": 0.8316801619433198,
-      "f1-score": 0.8306184012066365,
-      "support": 96.0
+      "precision": 0.9071859903381643,
+      "recall": 0.8994560994560995,
+      "f1-score": 0.9026971456216739,
+      "support": 99.0
     },
     "weighted avg": {
-      "precision": 0.8866666666666667,
-      "recall": 0.8854166666666666,
-      "f1-score": 0.8858408748114631,
-      "support": 96.0
+      "precision": 0.929844337090714,
+      "recall": 0.9292929292929293,
+      "f1-score": 0.9289738912380422,
+      "support": 99.0
     }
   },
   "feature_importances": {
-    "density": 0.4292,
-    "growth_rate": 0.0294,
-    "speed": 0.0858,
-    "flow_score": 0.2028,
-    "acceleration": 0.0414,
-    "bottleneck": 0.2113
+    "density": 0.4594,
+    "growth_rate": 0.0837,
+    "speed": 0.0807,
+    "flow_score": 0.158,
+    "acceleration": 0.0325,
+    "bottleneck": 0.1857
   },
-  "crowd_rise_vs_rf_agreement_pct": 28.12,
+  "crowd_rise_vs_rf_agreement_pct": 20.83,
   "disagreement_examples": [
     {
-      "frame": 3,
-      "zone_id": "zone_5",
-      "density": 2.636,
-      "growth_rate": 1.875,
-      "bottleneck": 0.279,
-      "crowd_rise_score": 72.8,
+      "frame": 11,
+      "zone_id": "zone_6",
+      "density": 2.454,
+      "growth_rate": 2.344,
+      "bottleneck": 0.215,
+      "crowd_rise_score": 74.3,
       "crowd_rise_cat": "HIGH",
       "rf_cat": "CRITICAL",
       "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
     },
     {
-      "frame": 1,
-      "zone_id": "zone_5",
-      "density": 2.546,
-      "growth_rate": 0.0,
-      "bottleneck": 0.55,
-      "crowd_rise_score": 45.5,
-      "crowd_rise_cat": "MODERATE",
-      "rf_cat": "CRITICAL",
-      "reason": "High-density stagnant/bottleneck regime lowers linear CROWD-RISE growth term while RF flags sustained crowd pressure."
-    },
-    {
-      "frame": 2,
-      "zone_id": "zone_5",
-      "density": 2.454,
-      "growth_rate": -3.75,
-      "bottleneck": 0.257,
-      "crowd_rise_score": 53.8,
-      "crowd_rise_cat": "MODERATE",
-      "rf_cat": "CRITICAL",
-      "reason": "High-density stagnant/bottleneck regime lowers linear CROWD-RISE growth term while RF flags sustained crowd pressure."
-    },
-    {
-      "frame": 12,
-      "zone_id": "zone_5",
-      "density": 2.454,
-      "growth_rate": 0.469,
-      "bottleneck": 0.397,
-      "crowd_rise_score": 59.0,
-      "crowd_rise_cat": "MODERATE",
+      "frame": 13,
+      "zone_id": "zone_6",
+      "density": 2.364,
+      "growth_rate": 3.281,
+      "bottleneck": 0.226,
+      "crowd_rise_score": 78.7,
+      "crowd_rise_cat": "HIGH",
       "rf_cat": "CRITICAL",
       "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
     },
     {
-      "frame": 15,
-      "zone_id": "zone_5",
-      "density": 2.454,
+      "frame": 14,
+      "zone_id": "zone_6",
+      "density": 2.364,
+      "growth_rate": 1.406,
+      "bottleneck": 0.316,
+      "crowd_rise_score": 64.7,
+      "crowd_rise_cat": "HIGH",
+      "rf_cat": "CRITICAL",
+      "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
+    },
+    {
+      "frame": 8,
+      "zone_id": "zone_6",
+      "density": 2.273,
+      "growth_rate": 1.607,
+      "bottleneck": 0.242,
+      "crowd_rise_score": 62.5,
+      "crowd_rise_cat": "HIGH",
+      "rf_cat": "CRITICAL",
+      "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
+    },
+    {
+      "frame": 12,
+      "zone_id": "zone_6",
+      "density": 2.273,
       "growth_rate": 1.875,
-      "bottleneck": 0.379,
-      "crowd_rise_score": 74.9,
+      "bottleneck": 0.183,
+      "crowd_rise_score": 64.6,
       "crowd_rise_cat": "HIGH",
       "rf_cat": "CRITICAL",
       "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."

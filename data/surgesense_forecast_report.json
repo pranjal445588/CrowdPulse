@@ -2,23 +2,23 @@
   "source": "surgesense_video_features.csv",
   "frames_evaluated": 16,
   "decision_policy": "conservative",
-  "overall_stampede_prob_pct": 86.6,
+  "overall_stampede_prob_pct": 78.8,
   "overall_risk": "CRITICAL",
   "highest_risk_zone": "Zone 5 (Center Staircase)",
   "earliest_ttc_min": 0.0,
   "evaluation": {
     "n_real_rows": 96,
-    "n_anchor_rows": 0,
+    "n_anchor_rows": 3,
     "class_distribution": {
-      "LOW": 6,
+      "LOW": 3,
       "MODERATE": 45,
-      "HIGH": 19,
-      "CRITICAL": 26
+      "HIGH": 26,
+      "CRITICAL": 22
     },
     "cv_folds": 5,
-    "cv_accuracy_mean": 0.8853,
-    "cv_accuracy_std": 0.0397,
-    "holdout_accuracy": 1.0,
+    "cv_accuracy_mean": 0.9295,
+    "cv_accuracy_std": 0.0508,
+    "holdout_accuracy": 0.95,
     "labels": [
       "LOW",
       "MODERATE",
@@ -27,130 +27,130 @@
     ],
     "confusion_matrix": [
       [
-        4,
-        2,
+        5,
+        1,
         0,
         0
       ],
       [
-        2,
-        42,
         1,
+        44,
+        0,
         0
       ],
       [
         0,
         1,
-        16,
-        2
+        24,
+        1
       ],
       [
         0,
         0,
         3,
-        23
+        19
       ]
     ],
     "classification_report": {
       "LOW": {
-        "precision": 0.6666666666666666,
-        "recall": 0.6666666666666666,
-        "f1-score": 0.6666666666666666,
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334,
+        "f1-score": 0.8333333333333334,
         "support": 6.0
       },
       "MODERATE": {
-        "precision": 0.9333333333333333,
-        "recall": 0.9333333333333333,
-        "f1-score": 0.9333333333333333,
+        "precision": 0.9565217391304348,
+        "recall": 0.9777777777777777,
+        "f1-score": 0.967032967032967,
         "support": 45.0
       },
       "HIGH": {
-        "precision": 0.8,
-        "recall": 0.8421052631578947,
-        "f1-score": 0.8205128205128205,
-        "support": 19.0
-      },
-      "CRITICAL": {
-        "precision": 0.92,
-        "recall": 0.8846153846153846,
-        "f1-score": 0.9019607843137255,
+        "precision": 0.8888888888888888,
+        "recall": 0.9230769230769231,
+        "f1-score": 0.9056603773584906,
         "support": 26.0
       },
-      "accuracy": 0.8854166666666666,
+      "CRITICAL": {
+        "precision": 0.95,
+        "recall": 0.8636363636363636,
+        "f1-score": 0.9047619047619048,
+        "support": 22.0
+      },
+      "accuracy": 0.9292929292929293,
       "macro avg": {
-        "precision": 0.8300000000000001,
-        "recall": 0.8316801619433198,
-        "f1-score": 0.8306184012066365,
-        "support": 96.0
+        "precision": 0.9071859903381643,
+        "recall": 0.8994560994560995,
+        "f1-score": 0.9026971456216739,
+        "support": 99.0
       },
       "weighted avg": {
-        "precision": 0.8866666666666667,
-        "recall": 0.8854166666666666,
-        "f1-score": 0.8858408748114631,
-        "support": 96.0
+        "precision": 0.929844337090714,
+        "recall": 0.9292929292929293,
+        "f1-score": 0.9289738912380422,
+        "support": 99.0
       }
     },
     "feature_importances": {
-      "density": 0.4292,
-      "growth_rate": 0.0294,
-      "speed": 0.0858,
-      "flow_score": 0.2028,
-      "acceleration": 0.0414,
-      "bottleneck": 0.2113
+      "density": 0.4594,
+      "growth_rate": 0.0837,
+      "speed": 0.0807,
+      "flow_score": 0.158,
+      "acceleration": 0.0325,
+      "bottleneck": 0.1857
     },
-    "crowd_rise_vs_rf_agreement_pct": 28.12,
+    "crowd_rise_vs_rf_agreement_pct": 20.83,
     "disagreement_examples": [
       {
-        "frame": 3,
-        "zone_id": "zone_5",
-        "density": 2.636,
-        "growth_rate": 1.875,
-        "bottleneck": 0.279,
-        "crowd_rise_score": 72.8,
+        "frame": 11,
+        "zone_id": "zone_6",
+        "density": 2.454,
+        "growth_rate": 2.344,
+        "bottleneck": 0.215,
+        "crowd_rise_score": 74.3,
         "crowd_rise_cat": "HIGH",
         "rf_cat": "CRITICAL",
         "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
       },
       {
-        "frame": 1,
-        "zone_id": "zone_5",
-        "density": 2.546,
-        "growth_rate": 0.0,
-        "bottleneck": 0.55,
-        "crowd_rise_score": 45.5,
-        "crowd_rise_cat": "MODERATE",
-        "rf_cat": "CRITICAL",
-        "reason": "High-density stagnant/bottleneck regime lowers linear CROWD-RISE growth term while RF flags sustained crowd pressure."
-      },
-      {
-        "frame": 2,
-        "zone_id": "zone_5",
-        "density": 2.454,
-        "growth_rate": -3.75,
-        "bottleneck": 0.257,
-        "crowd_rise_score": 53.8,
-        "crowd_rise_cat": "MODERATE",
-        "rf_cat": "CRITICAL",
-        "reason": "High-density stagnant/bottleneck regime lowers linear CROWD-RISE growth term while RF flags sustained crowd pressure."
-      },
-      {
-        "frame": 12,
-        "zone_id": "zone_5",
-        "density": 2.454,
-        "growth_rate": 0.469,
-        "bottleneck": 0.397,
-        "crowd_rise_score": 59.0,
-        "crowd_rise_cat": "MODERATE",
+        "frame": 13,
+        "zone_id": "zone_6",
+        "density": 2.364,
+        "growth_rate": 3.281,
+        "bottleneck": 0.226,
+        "crowd_rise_score": 78.7,
+        "crowd_rise_cat": "HIGH",
         "rf_cat": "CRITICAL",
         "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
       },
       {
-        "frame": 15,
-        "zone_id": "zone_5",
-        "density": 2.454,
+        "frame": 14,
+        "zone_id": "zone_6",
+        "density": 2.364,
+        "growth_rate": 1.406,
+        "bottleneck": 0.316,
+        "crowd_rise_score": 64.7,
+        "crowd_rise_cat": "HIGH",
+        "rf_cat": "CRITICAL",
+        "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
+      },
+      {
+        "frame": 8,
+        "zone_id": "zone_6",
+        "density": 2.273,
+        "growth_rate": 1.607,
+        "bottleneck": 0.242,
+        "crowd_rise_score": 62.5,
+        "crowd_rise_cat": "HIGH",
+        "rf_cat": "CRITICAL",
+        "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
+      },
+      {
+        "frame": 12,
+        "zone_id": "zone_6",
+        "density": 2.273,
         "growth_rate": 1.875,
-        "bottleneck": 0.379,
-        "crowd_rise_score": 74.9,
+        "bottleneck": 0.183,
+        "crowd_rise_score": 64.6,
         "crowd_rise_cat": "HIGH",
         "rf_cat": "CRITICAL",
         "reason": "RF learned higher risk boundary from combined density, flow disorder, and bottleneck features."
@@ -162,334 +162,505 @@
       "zone_id": "zone_1",
       "zone_name": "Zone 1",
       "subtitle": "Upper-Left Hall",
-      "current_people": 4,
-      "current_density": 0.606,
-      "current_occupancy_pct": 71.2,
-      "current_crowd_rise": 17.7,
+      "current_people": 16,
+      "current_density": 0.63,
+      "current_occupancy_pct": 74.1,
+      "current_crowd_rise": 20.3,
       "current_rf_risk": "MODERATE",
       "current_final_risk": "MODERATE",
-      "current_stampede_prob_pct": 18.6,
-      "density_trend_per_min": 0.45,
-      "historical_choke_score_pct": 39.0,
-      "estimated_ttc_min": 5.0,
+      "current_stampede_prob_pct": 19.5,
+      "density_trend_per_min": 0.004,
+      "historical_choke_score_pct": 40.8,
+      "estimated_ttc_min": null,
       "horizons": [
         {
           "horizon_label": "+30s",
           "horizon_min": 0.5,
-          "projected_density": 0.813,
-          "projected_occupancy_pct": 80.7,
-          "projected_speed": 0.462,
-          "projected_bottleneck": 0.17,
-          "crowd_rise_score": 22.9,
+          "projected_density": 0.632,
+          "projected_occupancy_pct": 74.2,
+          "projected_speed": 0.555,
+          "projected_bottleneck": 0.132,
+          "crowd_rise_score": 20.2,
           "crowd_rise_category": "LOW",
           "rf_category": "MODERATE",
           "rf_probabilities": {
             "CRITICAL": 0.0,
-            "HIGH": 0.04,
+            "HIGH": 0.0,
             "LOW": 0.01,
-            "MODERATE": 0.95
+            "MODERATE": 0.99
           },
           "final_risk": "MODERATE",
-          "stampede_probability_pct": 20.9
+          "stampede_probability_pct": 19.4
         },
         {
           "horizon_label": "+1m",
           "horizon_min": 1.0,
-          "projected_density": 0.988,
-          "projected_occupancy_pct": 88.6,
-          "projected_speed": 0.44,
-          "projected_bottleneck": 0.211,
-          "crowd_rise_score": 26.1,
+          "projected_density": 0.634,
+          "projected_occupancy_pct": 74.3,
+          "projected_speed": 0.555,
+          "projected_bottleneck": 0.135,
+          "crowd_rise_score": 20.2,
           "crowd_rise_category": "LOW",
           "rf_category": "MODERATE",
           "rf_probabilities": {
-            "CRITICAL": 0.02,
-            "HIGH": 0.14,
-            "LOW": 0.0,
-            "MODERATE": 0.84
+            "CRITICAL": 0.0,
+            "HIGH": 0.0,
+            "LOW": 0.01,
+            "MODERATE": 0.99
           },
           "final_risk": "MODERATE",
-          "stampede_probability_pct": 25.2
+          "stampede_probability_pct": 19.4
         },
         {
           "horizon_label": "+2m",
           "horizon_min": 2.0,
-          "projected_density": 1.262,
-          "projected_occupancy_pct": 100.0,
-          "projected_speed": 0.407,
-          "projected_bottleneck": 0.276,
-          "crowd_rise_score": 31.1,
-          "crowd_rise_category": "MODERATE",
-          "rf_category": "HIGH",
+          "projected_density": 0.636,
+          "projected_occupancy_pct": 74.4,
+          "projected_speed": 0.554,
+          "projected_bottleneck": 0.14,
+          "crowd_rise_score": 20.1,
+          "crowd_rise_category": "LOW",
+          "rf_category": "MODERATE",
           "rf_probabilities": {
-            "CRITICAL": 0.18,
-            "HIGH": 0.48,
-            "LOW": 0.0,
-            "MODERATE": 0.34
+            "CRITICAL": 0.0,
+            "HIGH": 0.0,
+            "LOW": 0.01,
+            "MODERATE": 0.99
           },
-          "final_risk": "HIGH",
-          "stampede_probability_pct": 43.1
+          "final_risk": "MODERATE",
+          "stampede_probability_pct": 19.4
         },
         {
           "horizon_label": "+5m",
           "horizon_min": 5.0,
-          "projected_density": 1.701,
-          "projected_occupancy_pct": 100.0,
-          "projected_speed": 0.354,
-          "projected_bottleneck": 0.378,
-          "crowd_rise_score": 39.2,
-          "crowd_rise_category": "MODERATE",
-          "rf_category": "CRITICAL",
+          "projected_density": 0.641,
+          "projected_occupancy_pct": 74.6,
+          "projected_speed": 0.554,
+          "projected_bottleneck": 0.148,
+          "crowd_rise_score": 20.2,
+          "crowd_rise_category": "LOW",
+          "rf_category": "MODERATE",
           "rf_probabilities": {
-            "CRITICAL": 0.59,
-            "HIGH": 0.23,
+            "CRITICAL": 0.0,
+            "HIGH": 0.0,
             "LOW": 0.01,
-            "MODERATE": 0.17
+            "MODERATE": 0.99
           },
-          "final_risk": "CRITICAL",
-          "stampede_probability_pct": 61.6
+          "final_risk": "MODERATE",
+          "stampede_probability_pct": 19.4
         }
       ],
-      "guard_action": "Deploy 2\u20133 guards to Zone 1 (Upper-Left Hall) (4 pax, 71% occ) to meter inflow and redirect overflow via Zone 2 (Upper-Center Hall). [Pre-emptive +2m escalation warning; TTC 5.00m]",
-      "maintenance_recommendation": "Zone 1 (Upper-Left Hall): High structural choke score (39%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate."
+      "guard_action": "Position 1 standby guard near Zone 1 (Upper-Left Hall) (16 pax); monitor speed for stall formation.",
+      "maintenance_recommendation": "Zone 1 (Upper-Left Hall): Moderate pinch tendency \u2014 inspect floor surface friction/lighting and designate as relief routing buffer."
     },
     {
       "zone_id": "zone_2",
       "zone_name": "Zone 2",
       "subtitle": "Upper-Center Hall",
-      "current_people": 18,
-      "current_density": 0.757,
-      "current_occupancy_pct": 80.1,
-      "current_crowd_rise": 21.9,
+      "current_people": 25,
+      "current_density": 0.7,
+      "current_occupancy_pct": 80.5,
+      "current_crowd_rise": 21.5,
       "current_rf_risk": "MODERATE",
       "current_final_risk": "MODERATE",
       "current_stampede_prob_pct": 20.2,
-      "density_trend_per_min": 0.445,
-      "historical_choke_score_pct": 43.9,
-      "estimated_ttc_min": 5.0,
+      "density_trend_per_min": 0.262,
+      "historical_choke_score_pct": 44.1,
+      "estimated_ttc_min": 4.96,
       "horizons": [
         {
           "horizon_label": "+30s",
           "horizon_min": 0.5,
-          "projected_density": 0.962,
-          "projected_occupancy_pct": 89.4,
-          "projected_speed": 0.64,
-          "projected_bottleneck": 0.172,
-          "crowd_rise_score": 27.1,
+          "projected_density": 0.821,
+          "projected_occupancy_pct": 86.0,
+          "projected_speed": 0.611,
+          "projected_bottleneck": 0.163,
+          "crowd_rise_score": 25.1,
           "crowd_rise_category": "LOW",
           "rf_category": "MODERATE",
           "rf_probabilities": {
-            "CRITICAL": 0.0,
-            "HIGH": 0.05,
+            "CRITICAL": 0.01,
+            "HIGH": 0.02,
             "LOW": 0.01,
-            "MODERATE": 0.94
+            "MODERATE": 0.96
           },
           "final_risk": "MODERATE",
-          "stampede_probability_pct": 22.6
+          "stampede_probability_pct": 22.0
         },
         {
           "horizon_label": "+1m",
           "horizon_min": 1.0,
-          "projected_density": 1.135,
-          "projected_occupancy_pct": 97.3,
-          "projected_speed": 0.61,
-          "projected_bottleneck": 0.213,
-          "crowd_rise_score": 30.2,
-          "crowd_rise_category": "MODERATE",
+          "projected_density": 0.923,
+          "projected_occupancy_pct": 90.6,
+          "projected_speed": 0.595,
+          "projected_bottleneck": 0.188,
+          "crowd_rise_score": 26.8,
+          "crowd_rise_category": "LOW",
           "rf_category": "MODERATE",
           "rf_probabilities": {
             "CRITICAL": 0.05,
-            "HIGH": 0.24,
+            "HIGH": 0.23,
             "LOW": 0.01,
-            "MODERATE": 0.7
+            "MODERATE": 0.71
           },
           "final_risk": "MODERATE",
-          "stampede_probability_pct": 30.6
+          "stampede_probability_pct": 29.5
         },
         {
           "horizon_label": "+2m",
           "horizon_min": 2.0,
-          "projected_density": 1.406,
-          "projected_occupancy_pct": 100.0,
-          "projected_speed": 0.565,
-          "projected_bottleneck": 0.277,
-          "crowd_rise_score": 35.1,
-          "crowd_rise_category": "MODERATE",
-          "rf_category": "HIGH",
+          "projected_density": 1.083,
+          "projected_occupancy_pct": 97.9,
+          "projected_speed": 0.57,
+          "projected_bottleneck": 0.228,
+          "crowd_rise_score": 29.6,
+          "crowd_rise_category": "LOW",
+          "rf_category": "MODERATE",
           "rf_probabilities": {
-            "CRITICAL": 0.24,
-            "HIGH": 0.46,
-            "LOW": 0.01,
-            "MODERATE": 0.29
+            "CRITICAL": 0.08,
+            "HIGH": 0.37,
+            "LOW": 0.0,
+            "MODERATE": 0.55
           },
-          "final_risk": "HIGH",
-          "stampede_probability_pct": 47.3
+          "final_risk": "MODERATE",
+          "stampede_probability_pct": 35.2
         },
         {
           "horizon_label": "+5m",
           "horizon_min": 5.0,
-          "projected_density": 1.839,
+          "projected_density": 1.338,
           "projected_occupancy_pct": 100.0,
-          "projected_speed": 0.492,
-          "projected_bottleneck": 0.379,
-          "crowd_rise_score": 43.1,
+          "projected_speed": 0.53,
+          "projected_bottleneck": 0.291,
+          "crowd_rise_score": 34.1,
           "crowd_rise_category": "MODERATE",
-          "rf_category": "CRITICAL",
+          "rf_category": "HIGH",
           "rf_probabilities": {
-            "CRITICAL": 0.77,
-            "HIGH": 0.12,
-            "LOW": 0.01,
+            "CRITICAL": 0.17,
+            "HIGH": 0.73,
+            "LOW": 0.0,
             "MODERATE": 0.1
           },
-          "final_risk": "CRITICAL",
-          "stampede_probability_pct": 70.3
+          "final_risk": "HIGH",
+          "stampede_probability_pct": 49.7
         }
       ],
-      "guard_action": "Deploy 2\u20133 guards to Zone 2 (Upper-Center Hall) (18 pax, 80% occ) to meter inflow and redirect overflow via Zone 1 (Upper-Left Hall). [Pre-emptive +2m escalation warning; TTC 5.00m]",
-      "maintenance_recommendation": "Zone 2 (Upper-Center Hall): High structural choke score (44%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate."
+      "guard_action": "Position 1 standby guard near Zone 2 (Upper-Center Hall) (25 pax); monitor speed for stall formation.",
+      "maintenance_recommendation": "Zone 2 (Upper-Center Hall): Projected sustained load (1.34 pax/m2 at +5m) \u2014 deploy metered stanchion buffering and widen upstream feeder signage."
     },
     {
       "zone_id": "zone_3",
       "zone_name": "Zone 3",
       "subtitle": "Upper-Right Doors",
-      "current_people": 9,
-      "current_density": 0.729,
-      "current_occupancy_pct": 85.8,
-      "current_crowd_rise": 36.6,
+      "current_people": 17,
+      "current_density": 0.737,
+      "current_occupancy_pct": 86.7,
+      "current_crowd_rise": 21.4,
       "current_rf_risk": "MODERATE",
       "current_final_risk": "MODERATE",
-      "current_stampede_prob_pct": 24.3,
+      "current_stampede_prob_pct": 20.2,
       "density_trend_per_min": 0.45,
-      "historical_choke_score_pct": 44.8,
-      "estimated_ttc_min": 5.0,
+      "historical_choke_score_pct": 45.7,
+      "estimated_ttc_min": 2.81,
       "horizons": [
         {
           "horizon_label": "+30s",
           "horizon_min": 0.5,
-          "projected_density": 0.937,
-          "projected_occupancy_pct": 95.2,
-          "projected_speed": 0.655,
-          "projected_bottleneck": 0.162,
-          "crowd_rise_score": 24.7,
+          "projected_density": 0.944,
+          "projected_occupancy_pct": 96.2,
+          "projected_speed": 0.642,
+          "projected_bottleneck": 0.145,
+          "crowd_rise_score": 26.1,
           "crowd_rise_category": "LOW",
           "rf_category": "MODERATE",
           "rf_probabilities": {
             "CRITICAL": 0.0,
-            "HIGH": 0.01,
-            "LOW": 0.0,
+            "HIGH": 0.0,
+            "LOW": 0.01,
             "MODERATE": 0.99
           },
           "final_risk": "MODERATE",
-          "stampede_probability_pct": 21.3
+          "stampede_probability_pct": 21.4
         },
         {
           "horizon_label": "+1m",
           "horizon_min": 1.0,
-          "projected_density": 1.112,
+          "projected_density": 1.12,
           "projected_occupancy_pct": 100.0,
-          "projected_speed": 0.625,
-          "projected_bottleneck": 0.204,
-          "crowd_rise_score": 27.8,
+          "projected_speed": 0.613,
+          "projected_bottleneck": 0.187,
+          "crowd_rise_score": 29.3,
           "crowd_rise_category": "LOW",
           "rf_category": "MODERATE",
           "rf_probabilities": {
-            "CRITICAL": 0.04,
-            "HIGH": 0.28,
+            "CRITICAL": 0.05,
+            "HIGH": 0.26,
             "LOW": 0.0,
-            "MODERATE": 0.68
+            "MODERATE": 0.69
           },
           "final_risk": "MODERATE",
-          "stampede_probability_pct": 30.6
+          "stampede_probability_pct": 31.1
         },
         {
           "horizon_label": "+2m",
           "horizon_min": 2.0,
-          "projected_density": 1.386,
+          "projected_density": 1.394,
           "projected_occupancy_pct": 100.0,
-          "projected_speed": 0.577,
-          "projected_bottleneck": 0.269,
-          "crowd_rise_score": 32.9,
+          "projected_speed": 0.566,
+          "projected_bottleneck": 0.252,
+          "crowd_rise_score": 34.2,
           "crowd_rise_category": "MODERATE",
           "rf_category": "HIGH",
           "rf_probabilities": {
-            "CRITICAL": 0.15,
-            "HIGH": 0.54,
+            "CRITICAL": 0.14,
+            "HIGH": 0.73,
             "LOW": 0.0,
-            "MODERATE": 0.31
+            "MODERATE": 0.13
           },
           "final_risk": "HIGH",
-          "stampede_probability_pct": 43.9
+          "stampede_probability_pct": 48.2
         },
         {
           "horizon_label": "+5m",
           "horizon_min": 5.0,
-          "projected_density": 1.824,
+          "projected_density": 1.832,
           "projected_occupancy_pct": 100.0,
-          "projected_speed": 0.502,
-          "projected_bottleneck": 0.372,
-          "crowd_rise_score": 40.9,
+          "projected_speed": 0.492,
+          "projected_bottleneck": 0.355,
+          "crowd_rise_score": 42.0,
           "crowd_rise_category": "MODERATE",
-          "rf_category": "CRITICAL",
+          "rf_category": "HIGH",
           "rf_probabilities": {
-            "CRITICAL": 0.62,
-            "HIGH": 0.23,
-            "LOW": 0.01,
-            "MODERATE": 0.14
+            "CRITICAL": 0.24,
+            "HIGH": 0.69,
+            "LOW": 0.0,
+            "MODERATE": 0.07
           },
-          "final_risk": "CRITICAL",
-          "stampede_probability_pct": 64.2
+          "final_risk": "HIGH",
+          "stampede_probability_pct": 54.7
         }
       ],
-      "guard_action": "Deploy 2\u20133 guards to Zone 3 (Upper-Right Doors) (9 pax, 86% occ) to meter inflow and redirect overflow via Zone 1 (Upper-Left Hall). [Pre-emptive +2m escalation warning; TTC 5.00m]",
-      "maintenance_recommendation": "Zone 3 (Upper-Right Doors): High structural choke score (45%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate."
+      "guard_action": "Deploy 2\u20133 guards to Zone 3 (Upper-Right Doors) (17 pax, 87% occ) to meter inflow and redirect overflow via Zone 1 (Upper-Left Hall). [Pre-emptive +2m escalation warning; TTC 2.81m]",
+      "maintenance_recommendation": "Zone 3 (Upper-Right Doors): Projected sustained load (1.83 pax/m2 at +5m) \u2014 deploy metered stanchion buffering and widen upstream feeder signage."
     },
     {
       "zone_id": "zone_4",
       "zone_name": "Zone 4",
       "subtitle": "Left Staircase",
-      "current_people": 20,
-      "current_density": 1.697,
-      "current_occupancy_pct": 98.9,
-      "current_crowd_rise": 51.1,
-      "current_rf_risk": "HIGH",
-      "current_final_risk": "HIGH",
-      "current_stampede_prob_pct": 52.0,
+      "current_people": 21,
+      "current_density": 1.97,
+      "current_occupancy_pct": 99.0,
+      "current_crowd_rise": 44.1,
+      "current_rf_risk": "CRITICAL",
+      "current_final_risk": "CRITICAL",
+      "current_stampede_prob_pct": 69.9,
       "density_trend_per_min": 0.45,
-      "historical_choke_score_pct": 28.8,
-      "estimated_ttc_min": 0.77,
+      "historical_choke_score_pct": 29.0,
+      "estimated_ttc_min": 0.0,
       "horizons": [
         {
           "horizon_label": "+30s",
           "horizon_min": 0.5,
-          "projected_density": 1.904,
+          "projected_density": 2.177,
           "projected_occupancy_pct": 100.0,
-          "projected_speed": 1.541,
-          "projected_bottleneck": 0.316,
-          "crowd_rise_score": 44.8,
+          "projected_speed": 1.267,
+          "projected_bottleneck": 0.344,
+          "crowd_rise_score": 48.8,
           "crowd_rise_category": "MODERATE",
-          "rf_category": "HIGH",
+          "rf_category": "CRITICAL",
           "rf_probabilities": {
-            "CRITICAL": 0.29,
-            "HIGH": 0.69,
+            "CRITICAL": 0.89,
+            "HIGH": 0.11,
             "LOW": 0.0,
-            "MODERATE": 0.02
+            "MODERATE": 0.0
           },
-          "final_risk": "HIGH",
-          "stampede_probability_pct": 56.5
+          "final_risk": "CRITICAL",
+          "stampede_probability_pct": 76.7
         },
         {
           "horizon_label": "+1m",
           "horizon_min": 1.0,
-          "projected_density": 2.08,
+          "projected_density": 2.352,
           "projected_occupancy_pct": 100.0,
-          "projected_speed": 1.47,
-          "projected_bottleneck": 0.356,
-          "crowd_rise_score": 48.1,
+          "projected_speed": 1.208,
+          "projected_bottleneck": 0.385,
+          "crowd_rise_score": 52.1,
           "crowd_rise_category": "MODERATE",
           "rf_category": "CRITICAL",
           "rf_probabilities": {
-            "CRITICAL": 0.95,
-            "HIGH": 0.05,
+            "CRITICAL": 0.9,
+            "HIGH": 0.1,
+            "LOW": 0.0,
+            "MODERATE": 0.0
+          },
+          "final_risk": "CRITICAL",
+          "stampede_probability_pct": 77.8
+        },
+        {
+          "horizon_label": "+2m",
+          "horizon_min": 2.0,
+          "projected_density": 2.627,
+          "projected_occupancy_pct": 100.0,
+          "projected_speed": 1.117,
+          "projected_bottleneck": 0.448,
+          "crowd_rise_score": 55.2,
+          "crowd_rise_category": "MODERATE",
+          "rf_category": "CRITICAL",
+          "rf_probabilities": {
+            "CRITICAL": 0.9,
+            "HIGH": 0.1,
+            "LOW": 0.0,
+            "MODERATE": 0.0
+          },
+          "final_risk": "CRITICAL",
+          "stampede_probability_pct": 78.6
+        },
+        {
+          "horizon_label": "+5m",
+          "horizon_min": 5.0,
+          "projected_density": 3.065,
+          "projected_occupancy_pct": 100.0,
+          "projected_speed": 0.97,
+          "projected_bottleneck": 0.549,
+          "crowd_rise_score": 56.4,
+          "crowd_rise_category": "MODERATE",
+          "rf_category": "CRITICAL",
+          "rf_probabilities": {
+            "CRITICAL": 0.87,
+            "HIGH": 0.11,
+            "LOW": 0.0,
+            "MODERATE": 0.02
+          },
+          "final_risk": "CRITICAL",
+          "stampede_probability_pct": 77.5
+        }
+      ],
+      "guard_action": "Deploy 4 guards to Zone 4 (Left Staircase) immediately (21 pax, 99% occ) \u2014 halt upstream inflow and open bypass toward Zone 1 (Upper-Left Hall).",
+      "maintenance_recommendation": "Zone 4 (Left Staircase): High structural choke score (29%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate."
+    },
+    {
+      "zone_id": "zone_5",
+      "zone_name": "Zone 5",
+      "subtitle": "Center Staircase",
+      "current_people": 22,
+      "current_density": 1.97,
+      "current_occupancy_pct": 96.0,
+      "current_crowd_rise": 59.1,
+      "current_rf_risk": "CRITICAL",
+      "current_final_risk": "CRITICAL",
+      "current_stampede_prob_pct": 78.8,
+      "density_trend_per_min": -0.309,
+      "historical_choke_score_pct": 31.1,
+      "estimated_ttc_min": 0.0,
+      "horizons": [
+        {
+          "horizon_label": "+30s",
+          "horizon_min": 0.5,
+          "projected_density": 1.828,
+          "projected_occupancy_pct": 89.6,
+          "projected_speed": 0.796,
+          "projected_bottleneck": 0.348,
+          "crowd_rise_score": 42.4,
+          "crowd_rise_category": "MODERATE",
+          "rf_category": "HIGH",
+          "rf_probabilities": {
+            "CRITICAL": 0.23,
+            "HIGH": 0.72,
+            "LOW": 0.0,
+            "MODERATE": 0.05
+          },
+          "final_risk": "HIGH",
+          "stampede_probability_pct": 53.5
+        },
+        {
+          "horizon_label": "+1m",
+          "horizon_min": 1.0,
+          "projected_density": 1.707,
+          "projected_occupancy_pct": 84.1,
+          "projected_speed": 0.796,
+          "projected_bottleneck": 0.335,
+          "crowd_rise_score": 40.2,
+          "crowd_rise_category": "MODERATE",
+          "rf_category": "HIGH",
+          "rf_probabilities": {
+            "CRITICAL": 0.18,
+            "HIGH": 0.77,
+            "LOW": 0.0,
+            "MODERATE": 0.05
+          },
+          "final_risk": "HIGH",
+          "stampede_probability_pct": 51.4
+        },
+        {
+          "horizon_label": "+2m",
+          "horizon_min": 2.0,
+          "projected_density": 1.519,
+          "projected_occupancy_pct": 75.5,
+          "projected_speed": 0.796,
+          "projected_bottleneck": 0.316,
+          "crowd_rise_score": 36.8,
+          "crowd_rise_category": "MODERATE",
+          "rf_category": "HIGH",
+          "rf_probabilities": {
+            "CRITICAL": 0.19,
+            "HIGH": 0.76,
+            "LOW": 0.0,
+            "MODERATE": 0.05
+          },
+          "final_risk": "HIGH",
+          "stampede_probability_pct": 50.9
+        },
+        {
+          "horizon_label": "+5m",
+          "horizon_min": 5.0,
+          "projected_density": 1.218,
+          "projected_occupancy_pct": 61.9,
+          "projected_speed": 0.796,
+          "projected_bottleneck": 0.285,
+          "crowd_rise_score": 31.4,
+          "crowd_rise_category": "MODERATE",
+          "rf_category": "HIGH",
+          "rf_probabilities": {
+            "CRITICAL": 0.16,
+            "HIGH": 0.64,
+            "LOW": 0.0,
+            "MODERATE": 0.2
+          },
+          "final_risk": "HIGH",
+          "stampede_probability_pct": 45.1
+        }
+      ],
+      "guard_action": "Deploy 4 guards to Zone 5 (Center Staircase) immediately (22 pax, 96% occ) \u2014 halt upstream inflow and open bypass toward Zone 1 (Upper-Left Hall).",
+      "maintenance_recommendation": "Zone 5 (Center Staircase): Projected sustained load (1.22 pax/m2 at +5m) \u2014 deploy metered stanchion buffering and widen upstream feeder signage."
+    },
+    {
+      "zone_id": "zone_6",
+      "zone_name": "Zone 6",
+      "subtitle": "Right Exit Lane",
+      "current_people": 19,
+      "current_density": 2.121,
+      "current_occupancy_pct": 99.0,
+      "current_crowd_rise": 47.2,
+      "current_rf_risk": "CRITICAL",
+      "current_final_risk": "CRITICAL",
+      "current_stampede_prob_pct": 76.8,
+      "density_trend_per_min": 0.45,
+      "historical_choke_score_pct": 31.6,
+      "estimated_ttc_min": 0.0,
+      "horizons": [
+        {
+          "horizon_label": "+30s",
+          "horizon_min": 0.5,
+          "projected_density": 2.328,
+          "projected_occupancy_pct": 100.0,
+          "projected_speed": 1.181,
+          "projected_bottleneck": 0.362,
+          "crowd_rise_score": 51.8,
+          "crowd_rise_category": "MODERATE",
+          "rf_category": "CRITICAL",
+          "rf_probabilities": {
+            "CRITICAL": 0.91,
+            "HIGH": 0.09,
             "LOW": 0.0,
             "MODERATE": 0.0
           },
@@ -497,249 +668,78 @@
           "stampede_probability_pct": 78.3
         },
         {
-          "horizon_label": "+2m",
-          "horizon_min": 2.0,
-          "projected_density": 2.354,
+          "horizon_label": "+1m",
+          "horizon_min": 1.0,
+          "projected_density": 2.504,
           "projected_occupancy_pct": 100.0,
-          "projected_speed": 1.358,
-          "projected_bottleneck": 0.419,
-          "crowd_rise_score": 53.2,
+          "projected_speed": 1.127,
+          "projected_bottleneck": 0.403,
+          "crowd_rise_score": 55.0,
           "crowd_rise_category": "MODERATE",
           "rf_category": "CRITICAL",
           "rf_probabilities": {
-            "CRITICAL": 0.98,
-            "HIGH": 0.01,
+            "CRITICAL": 0.9,
+            "HIGH": 0.1,
+            "LOW": 0.0,
+            "MODERATE": 0.0
+          },
+          "final_risk": "CRITICAL",
+          "stampede_probability_pct": 78.8
+        },
+        {
+          "horizon_label": "+2m",
+          "horizon_min": 2.0,
+          "projected_density": 2.778,
+          "projected_occupancy_pct": 100.0,
+          "projected_speed": 1.041,
+          "projected_bottleneck": 0.466,
+          "crowd_rise_score": 55.7,
+          "crowd_rise_category": "MODERATE",
+          "rf_category": "CRITICAL",
+          "rf_probabilities": {
+            "CRITICAL": 0.87,
+            "HIGH": 0.12,
             "LOW": 0.0,
             "MODERATE": 0.01
           },
           "final_risk": "CRITICAL",
-          "stampede_probability_pct": 80.3
+          "stampede_probability_pct": 77.8
         },
         {
           "horizon_label": "+5m",
           "horizon_min": 5.0,
-          "projected_density": 2.792,
+          "projected_density": 3.216,
           "projected_occupancy_pct": 100.0,
-          "projected_speed": 1.18,
-          "projected_bottleneck": 0.52,
-          "crowd_rise_score": 56.7,
+          "projected_speed": 0.905,
+          "projected_bottleneck": 0.568,
+          "crowd_rise_score": 56.9,
           "crowd_rise_category": "MODERATE",
           "rf_category": "CRITICAL",
           "rf_probabilities": {
-            "CRITICAL": 0.94,
-            "HIGH": 0.05,
-            "LOW": 0.0,
-            "MODERATE": 0.01
-          },
-          "final_risk": "CRITICAL",
-          "stampede_probability_pct": 79.9
-        }
-      ],
-      "guard_action": "Deploy 4 guards to Zone 4 (Left Staircase) immediately (20 pax, 99% occ) \u2014 halt upstream inflow and open bypass toward Zone 1 (Upper-Left Hall). [Pre-emptive +2m escalation warning; TTC 0.77m]",
-      "maintenance_recommendation": "Zone 4 (Left Staircase): High structural choke score (29%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate."
-    },
-    {
-      "zone_id": "zone_5",
-      "zone_name": "Zone 5",
-      "subtitle": "Center Staircase",
-      "current_people": 29,
-      "current_density": 2.455,
-      "current_occupancy_pct": 97.3,
-      "current_crowd_rise": 75.3,
-      "current_rf_risk": "CRITICAL",
-      "current_final_risk": "CRITICAL",
-      "current_stampede_prob_pct": 86.6,
-      "density_trend_per_min": 0.052,
-      "historical_choke_score_pct": 33.0,
-      "estimated_ttc_min": 0.0,
-      "horizons": [
-        {
-          "horizon_label": "+30s",
-          "horizon_min": 0.5,
-          "projected_density": 2.479,
-          "projected_occupancy_pct": 98.4,
-          "projected_speed": 1.039,
-          "projected_bottleneck": 0.371,
-          "crowd_rise_score": 53.9,
-          "crowd_rise_category": "MODERATE",
-          "rf_category": "CRITICAL",
-          "rf_probabilities": {
-            "CRITICAL": 0.98,
-            "HIGH": 0.01,
-            "LOW": 0.0,
-            "MODERATE": 0.01
-          },
-          "final_risk": "CRITICAL",
-          "stampede_probability_pct": 80.9
-        },
-        {
-          "horizon_label": "+1m",
-          "horizon_min": 1.0,
-          "projected_density": 2.499,
-          "projected_occupancy_pct": 99.3,
-          "projected_speed": 1.034,
-          "projected_bottleneck": 0.378,
-          "crowd_rise_score": 54.2,
-          "crowd_rise_category": "MODERATE",
-          "rf_category": "CRITICAL",
-          "rf_probabilities": {
-            "CRITICAL": 0.98,
-            "HIGH": 0.01,
-            "LOW": 0.0,
-            "MODERATE": 0.01
-          },
-          "final_risk": "CRITICAL",
-          "stampede_probability_pct": 81.0
-        },
-        {
-          "horizon_label": "+2m",
-          "horizon_min": 2.0,
-          "projected_density": 2.531,
-          "projected_occupancy_pct": 100.0,
-          "projected_speed": 1.026,
-          "projected_bottleneck": 0.388,
-          "crowd_rise_score": 54.3,
-          "crowd_rise_category": "MODERATE",
-          "rf_category": "CRITICAL",
-          "rf_probabilities": {
-            "CRITICAL": 0.98,
-            "HIGH": 0.0,
+            "CRITICAL": 0.87,
+            "HIGH": 0.11,
             "LOW": 0.01,
             "MODERATE": 0.01
           },
           "final_risk": "CRITICAL",
-          "stampede_probability_pct": 80.7
-        },
-        {
-          "horizon_label": "+5m",
-          "horizon_min": 5.0,
-          "projected_density": 2.581,
-          "projected_occupancy_pct": 100.0,
-          "projected_speed": 1.013,
-          "projected_bottleneck": 0.405,
-          "crowd_rise_score": 54.4,
-          "crowd_rise_category": "MODERATE",
-          "rf_category": "CRITICAL",
-          "rf_probabilities": {
-            "CRITICAL": 0.97,
-            "HIGH": 0.0,
-            "LOW": 0.02,
-            "MODERATE": 0.01
-          },
-          "final_risk": "CRITICAL",
-          "stampede_probability_pct": 80.1
+          "stampede_probability_pct": 77.8
         }
       ],
-      "guard_action": "Deploy 4 guards to Zone 5 (Center Staircase) immediately (29 pax, 97% occ) \u2014 halt upstream inflow and open bypass toward Zone 1 (Upper-Left Hall).",
-      "maintenance_recommendation": "Zone 5 (Center Staircase): High structural choke score (33%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate."
-    },
-    {
-      "zone_id": "zone_6",
-      "zone_name": "Zone 6",
-      "subtitle": "Right Exit Lane",
-      "current_people": 14,
-      "current_density": 1.576,
-      "current_occupancy_pct": 99.0,
-      "current_crowd_rise": 39.7,
-      "current_rf_risk": "HIGH",
-      "current_final_risk": "HIGH",
-      "current_stampede_prob_pct": 55.5,
-      "density_trend_per_min": -0.265,
-      "historical_choke_score_pct": 33.3,
-      "estimated_ttc_min": null,
-      "horizons": [
-        {
-          "horizon_label": "+30s",
-          "horizon_min": 0.5,
-          "projected_density": 1.454,
-          "projected_occupancy_pct": 93.5,
-          "projected_speed": 1.444,
-          "projected_bottleneck": 0.278,
-          "crowd_rise_score": 37.4,
-          "crowd_rise_category": "MODERATE",
-          "rf_category": "HIGH",
-          "rf_probabilities": {
-            "CRITICAL": 0.26,
-            "HIGH": 0.73,
-            "LOW": 0.0,
-            "MODERATE": 0.01
-          },
-          "final_risk": "HIGH",
-          "stampede_probability_pct": 54.4
-        },
-        {
-          "horizon_label": "+1m",
-          "horizon_min": 1.0,
-          "projected_density": 1.351,
-          "projected_occupancy_pct": 88.8,
-          "projected_speed": 1.444,
-          "projected_bottleneck": 0.267,
-          "crowd_rise_score": 35.4,
-          "crowd_rise_category": "MODERATE",
-          "rf_category": "HIGH",
-          "rf_probabilities": {
-            "CRITICAL": 0.24,
-            "HIGH": 0.74,
-            "LOW": 0.0,
-            "MODERATE": 0.02
-          },
-          "final_risk": "HIGH",
-          "stampede_probability_pct": 53.0
-        },
-        {
-          "horizon_label": "+2m",
-          "horizon_min": 2.0,
-          "projected_density": 1.189,
-          "projected_occupancy_pct": 81.4,
-          "projected_speed": 1.444,
-          "projected_bottleneck": 0.251,
-          "crowd_rise_score": 32.4,
-          "crowd_rise_category": "MODERATE",
-          "rf_category": "HIGH",
-          "rf_probabilities": {
-            "CRITICAL": 0.13,
-            "HIGH": 0.58,
-            "LOW": 0.0,
-            "MODERATE": 0.29
-          },
-          "final_risk": "HIGH",
-          "stampede_probability_pct": 42.5
-        },
-        {
-          "horizon_label": "+5m",
-          "horizon_min": 5.0,
-          "projected_density": 0.931,
-          "projected_occupancy_pct": 69.7,
-          "projected_speed": 1.444,
-          "projected_bottleneck": 0.226,
-          "crowd_rise_score": 27.7,
-          "crowd_rise_category": "LOW",
-          "rf_category": "MODERATE",
-          "rf_probabilities": {
-            "CRITICAL": 0.08,
-            "HIGH": 0.31,
-            "LOW": 0.0,
-            "MODERATE": 0.61
-          },
-          "final_risk": "MODERATE",
-          "stampede_probability_pct": 32.3
-        }
-      ],
-      "guard_action": "Deploy 2\u20133 guards to Zone 6 (Right Exit Lane) (14 pax, 99% occ) to meter inflow and redirect overflow via Zone 1 (Upper-Left Hall).",
-      "maintenance_recommendation": "Zone 6 (Right Exit Lane): Moderate pinch tendency \u2014 inspect floor surface friction/lighting and designate as relief routing buffer."
+      "guard_action": "Deploy 4 guards to Zone 6 (Right Exit Lane) immediately (19 pax, 99% occ) \u2014 halt upstream inflow and open bypass toward Zone 1 (Upper-Left Hall).",
+      "maintenance_recommendation": "Zone 6 (Right Exit Lane): High structural choke score (32%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate."
     }
   ],
   "immediate_alerts": [
-    "Deploy 4 guards to Zone 5 (Center Staircase) immediately (29 pax, 97% occ) \u2014 halt upstream inflow and open bypass toward Zone 1 (Upper-Left Hall).",
-    "Deploy 2\u20133 guards to Zone 6 (Right Exit Lane) (14 pax, 99% occ) to meter inflow and redirect overflow via Zone 1 (Upper-Left Hall).",
-    "Deploy 4 guards to Zone 4 (Left Staircase) immediately (20 pax, 99% occ) \u2014 halt upstream inflow and open bypass toward Zone 1 (Upper-Left Hall). [Pre-emptive +2m escalation warning; TTC 0.77m]"
+    "Deploy 4 guards to Zone 5 (Center Staircase) immediately (22 pax, 96% occ) \u2014 halt upstream inflow and open bypass toward Zone 1 (Upper-Left Hall).",
+    "Deploy 4 guards to Zone 6 (Right Exit Lane) immediately (19 pax, 99% occ) \u2014 halt upstream inflow and open bypass toward Zone 1 (Upper-Left Hall).",
+    "Deploy 4 guards to Zone 4 (Left Staircase) immediately (21 pax, 99% occ) \u2014 halt upstream inflow and open bypass toward Zone 1 (Upper-Left Hall)."
   ],
   "maintenance_plan": [
-    "Zone 1 (Upper-Left Hall): High structural choke score (39%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate.",
-    "Zone 2 (Upper-Center Hall): High structural choke score (44%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate.",
-    "Zone 3 (Upper-Right Doors): High structural choke score (45%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate.",
+    "Zone 1 (Upper-Left Hall): Moderate pinch tendency \u2014 inspect floor surface friction/lighting and designate as relief routing buffer.",
+    "Zone 2 (Upper-Center Hall): Projected sustained load (1.34 pax/m2 at +5m) \u2014 deploy metered stanchion buffering and widen upstream feeder signage.",
+    "Zone 3 (Upper-Right Doors): Projected sustained load (1.83 pax/m2 at +5m) \u2014 deploy metered stanchion buffering and widen upstream feeder signage.",
     "Zone 4 (Left Staircase): High structural choke score (29%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate.",
-    "Zone 5 (Center Staircase): High structural choke score (33%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate.",
-    "Zone 6 (Right Exit Lane): Moderate pinch tendency \u2014 inspect floor surface friction/lighting and designate as relief routing buffer."
+    "Zone 5 (Center Staircase): Projected sustained load (1.22 pax/m2 at +5m) \u2014 deploy metered stanchion buffering and widen upstream feeder signage.",
+    "Zone 6 (Right Exit Lane): High structural choke score (32%) \u2014 install center handrail lane dividers, clear stair/corridor obstructions, and pre-open bypass egress gate."
   ]
 }
