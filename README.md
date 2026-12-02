@@ -1,44 +1,55 @@
 # CrowdPulse — Real-Time Crowd Risk Monitoring & Stampede Prevention System
 
-> **Powered by SurgeSense AI** • Computer Vision, Multi-Zone Crowd Analytics, Historical Bottleneck Profiling, and Machine-Learning Risk Prediction.
+> **Powered by SurgeSense AI** • Six-Zone Perspective Computer Vision, Tiled YOLOv8s Human Detection, Hybrid CROWD-RISE + Random Forest Stampede Forecasting, Tactical Operator Dashboard, and Live Laptop Camera Inference.
+
+- **Live Online Guard Monitor (GitHub Pages):** https://pranjal445588.github.io/CrowdPulse/
+- **GitHub Repository:** https://github.com/pranjal445588/CrowdPulse
 
 ---
 
 ## 1. Project Overview
 
-**CrowdPulse** is an AI-driven security monitoring application designed for event venues, transit hubs, stadiums, and public gatherings. Rather than relying solely on simple head-counting (which degrades under heavy occlusion), CrowdPulse combines **six-zone perspective computer vision**, **static-retaining foreground masking**, **dense optical flow**, **thermal congestion heatmaps**, and **historical camera memory** to warn security personnel *before* dangerous crowd crushes or stampedes develop.
-
-All extracted zone metrics feed into **SurgeSense AI**, our hybrid risk prediction engine combining interpretable rule-based scoring (**CROWD-RISE**) with a trained **Random Forest** machine-learning classifier (`99.58%` test accuracy).
+**CrowdPulse** is an AI-driven crowd safety and stampede early-warning platform designed for event venues, concourse halls, transit hubs, and high-density staircases. Rather than relying solely on naive headcounts (which degrade under heavy occlusion), CrowdPulse combines **six-zone perspective computer vision**, **batched 3x2 tiled `YOLOv8s` human detection**, **static-retaining foreground masking**, **dense optical flow**, **thermal congestion heatmaps**, and **hybrid machine-learning risk forecasting** so security personnel can deploy guards and clear pinch points *before* critical crushes develop.
 
 ---
 
-## 2. Repository Branch Architecture
+## 2. Synchronized Repository Branches
 
-To maintain a clean separation of concerns between AI/vision research and frontend operator visualization, this repository is organized across dedicated branches:
+All three branches in this repository are maintained in sync with the complete integrated system:
 
-| Branch | Responsibility | Key Modules |
-| :--- | :--- | :--- |
-| `main` | Integrated production release combining SurgeSense AI + CrowdPulse UI + automated tests | Full project suite |
-| `surgesense-ai` | Computer vision sensors, mathematical crowd formulas, CROWD-RISE scoring, Random Forest ML training & dataset | `src/crowdpulse/vision.py`, `analytics.py`, `crowd_rise.py`, `rf_model.py`, `scripts/train_model.py` |
-| `dashboard-ui` | Live streaming Streamlit operator console, dark command-center theme, and interactive UI prototype | `app.py`, `.streamlit/config.toml`, `docs/dashboard_prototype.html` |
+| Branch | Role |
+| :--- | :--- |
+| `main` | Integrated production release + GitHub Pages (`docs/`) deployment |
+| `surgesense-ai` | Computer vision, tiled YOLOv8s detector, CROWD-RISE & Random Forest predictor modules |
+| `dashboard-ui` | Starlette live API server (`server.py`), Tactical Web UI (`docs/`), and Streamlit console (`app.py`) |
 
 ---
 
-## 3. System Pipeline & Mathematical Foundations
+## 3. System Architecture (4 Core Subsystems)
 
-### Phase 1: Six-Zone Perspective Vision (`src/crowdpulse/vision.py`)
-1. **Perspective Polygon Zone Division & ROI Masking:** Divides any CCTV camera angle into 6 perspective zones (`Zone 1 Entrance` through `Zone 6 Exit`) while masking out non-walkable obstacles.
-2. **Black-and-White Foreground Mask (`MOG2` + Static Retention):** Isolates crowd occupancy pixels (`255`) from floor background (`0`) with slow-decay retention so dense, stationary crowds remain visible.
-3. **Dense Optical Flow (`Farneback`):** Measures pixel-level movement speed (`px/frame`) and directional disorder/turbulence inside occupied zones.
-4. **Sliding-Window Thermal Heatmap & Historical Bottleneck Memory:** Accumulates live congestion pressure and compares it against chronic pinch points learned from past CCTV logs.
+### Stage 1 — Six-Zone Perspective Vision (`src/crowdpulse/vision.py`)
+1. **Perspective Polygon Zone Mapping:** Divides any angled CCTV frame into 6 calibrated spatial zones (`Zone 1 Upper-Left Hall` through `Zone 6 Right Staircase`) and computes lower-torso floor anchors for accurate zone assignment.
+2. **Foreground Occupancy Mask (`MOG2` + Static Retention):** Separates people (`255`) from the walkable floor (`0`) while retaining slow-moving/standing crowds.
+3. **Dense Optical Flow (`Farneback`):** Measures pixel-level crowd speed (`px/frame`), heading angle, flow disorder/turbulence, and bottleneck compression.
+4. **Sliding-Window Thermal Heatmap & Bottleneck Memory:** Accumulates spatial pressure across frames and cross-references chronic pinch-point maps (`models/`).
 
-### Phase 2: SurgeSense AI Engine (`crowd_rise.py` & `rf_model.py`)
-- **Crowd Density:** $D = \frac{N}{A}$
-- **Crowd Growth Rate:** $G = \frac{N_t - N_{t-1}}{\Delta t}$
-- **Movement Speed & Direction:** $S = \frac{\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}}{\Delta t}, \quad \theta = \operatorname{atan2}(v_y, v_x)$
-- **CROWD-RISE Prototype Score (`0–100`):**
+### Stage 2 — Refined SurgeSense AI Human Detection (`src/crowdpulse/surgesense.py`, `surgesense_cli.py`)
+- **Batched `3×2` Overlapping Tiles + Global Pass:** Combines a global `1280px` `YOLOv8s` inference pass with batched `3×2` overlapping tiles (`tile_imgsz=832`, `tile_conf=0.14`, `tile_overlap=0.22`) to recover small distant people in upper-hall concourses (`122.0` avg people/frame and `127` detections on frame #45 of sample 1080p atrium footage).
+- **Geometric & Containment Filtering:** Removes clipped tile-seam artifacts, rejects non-human aspect ratios (pillars/doorframes/rails), and applies containment-aware NMS (`IoU > 0.45` and nested `IoMin > 0.78`).
+- **Temporal Tracking & H.264 Encoding:** Uses global best-pair tracking with EMA box smoothing (`alpha=0.68`) + 1-frame occlusion coasting, and encodes 4 browser-playable H.264 MP4 streams via `imageio-ffmpeg` (`libx264`, `yuv420p`, `+faststart`).
+
+### Stage 3 — Hybrid CROWD-RISE + Random Forest Predictor (`src/crowdpulse/predictor.py`, `surgesense_predict.py`)
+- **Kinematics & CROWD-RISE Heuristic (`crowd_rise.py`, `analytics.py`):**
   $$R = 0.40 O_s + 0.30 G_s + 0.20 M_s + 0.10 B_s$$
-- **Random Forest Classifier:** Trained on `2,400` multi-regime crowd observations (`data/crowdpulse_dataset.csv`) across `density`, `growth_rate`, `speed`, `flow_score`, `acceleration`, and `bottleneck` to classify zones into `LOW`, `MODERATE`, `HIGH`, and `CRITICAL`.
+- **Random Forest Classifier (`rf_model.py`, `predictor.py`):**
+  - Core classifier (`models/crowdpulse_rf.joblib`): `99.58%` test accuracy across `2,400` balanced multi-regime observations (`480` test samples).
+  - Video-calibrated predictor (`models/surgesense_predictor_rf.joblib`): `92.95% ± 5.08%` Stratified 5-Fold CV accuracy (`95.00%` holdout accuracy) on `96` extracted real CCTV zone rows (`+3` anchor samples).
+- **Operational Forecasting:** Generates calibrated stampede probability (`%`), multi-horizon density & score forecasts (`+30s`, `+1m`, `+2m`, `+5m`), Time-to-Critical (`TTC`), Guard Deployment Plans, and Preventive Venue Maintenance directives (`LOW`, `MODERATE`, `HIGH`, `CRITICAL`).
+
+### Stage 4 — Security-Guard Tactical Dashboard & Live Laptop Camera (`server.py`, `docs/`)
+- **Streamlined Operator UI (`docs/index.html`, `docs/styles.css`, `docs/app.js`):** Focused on security operations across two views (**Live Monitor** and **Alerts & Dispatch**) with 6-zone status telemetry, guard directives, and preventive alerts.
+- **4 Synchronized Tactical Feeds:** Switch between **Annotated CCTV**, **Thermal Heatmap**, **Foreground Mask**, and **Dense Optical Flow** (`docs/assets/surgesense_*_output.mp4`).
+- **Given CCTV Video vs. Live Laptop Camera Mode:** Switch between pre-recorded tactical CCTV analysis and live webcam streaming powered by Starlette ASGI (`server.py` `/api/live-frame` running `YOLOv8s`, optical flow, heatmap, and RF inference) with an automatic in-browser fallback when opened statically on GitHub Pages.
 
 ---
 
@@ -46,55 +57,71 @@ To maintain a clean separation of concerns between AI/vision research and fronte
 
 ```text
 CrowdPulse/
-├── app.py                        # Live streaming Streamlit Command Center UI
-├── requirements.txt              # Python dependencies
-├── .streamlit/config.toml        # Dark command-center theme & server settings
-├── docs/
-│   └── dashboard_prototype.html  # Interactive standalone UI blueprint
-├── data/
-│   └── crowdpulse_dataset.csv    # Structured training dataset (2,400 samples)
-├── models/
-│   ├── crowdpulse_rf.joblib      # Trained Random Forest classifier
-│   └── rf_metrics.json           # Evaluation metrics (99.58% test accuracy)
-├── scripts/
-│   └── train_model.py            # Dataset generator & Random Forest trainer
+├── server.py                        # Starlette + Uvicorn REST & live-camera inference API
+├── surgesense_cli.py                # CLI for 6-zone tiled YOLOv8s CCTV detection & 4 video exports
+├── surgesense_predict.py            # CLI for multi-horizon stampede prediction & evaluation charts
+├── app.py                           # Optional Streamlit monitoring console
+├── requirements.txt                 # Complete Python runtime & test dependencies
+├── docs/                            # GitHub Pages Tactical Web Dashboard
+│   ├── index.html                   # 2-tab security guard UI + source switcher
+│   ├── styles.css                   # High-contrast tactical dark theme
+│   ├── app.js                       # Synchronized video player, webcam streamer & RF prediction client
+│   └── assets/                      # Pre-rendered H.264 tactical videos & JSON prediction reports
 ├── src/crowdpulse/
-│   ├── config.py                 # Zone definitions, risk levels & constants
-│   ├── vision.py                 # 6-zone perspective vision, B&W mask, optical flow & heatmap
-│   ├── analytics.py              # Crowd density, growth, kinematics & bottleneck math
-│   ├── crowd_rise.py             # CROWD-RISE rule-based scoring engine
-│   ├── rf_model.py               # Random Forest training, inference & decision fusion
-│   ├── heatmap.py                # Spatial grid heatmap generator
-│   ├── detector.py               # YOLOv8 / OpenCV HOG detectors & crowd simulator
-│   └── pipeline.py               # End-to-end frame orchestration pipeline
-├── tests/
-│   ├── test_crowdpulse.py        # Core analytics, CROWD-RISE & ML unit tests
-│   └── test_vision.py            # Six-zone vision & historical memory tests
-└── videos/                       # Drop local CCTV .mp4/.avi clips here for live streaming
+│   ├── config.py                    # Zone configs, thresholds & risk levels
+│   ├── analytics.py                 # Density, growth rate, speed, flow & bottleneck math
+│   ├── crowd_rise.py                # Interpretable CROWD-RISE weighted risk engine
+│   ├── rf_model.py                  # Core Random Forest classifier & conservative decision fusion
+│   ├── surgesense.py                # Tiled YOLOv8s detector, tracker & 4-stream H.264 video exporter
+│   ├── predictor.py                 # Multi-horizon stampede forecaster, CV evaluator & dispatch planner
+│   ├── vision.py                    # 6-zone perspective mapping, MOG2 mask, Farneback flow & heatmaps
+│   ├── heatmap.py                   # Spatial congestion grid generator
+│   ├── detector.py                  # Base detector abstractions (YOLO / HOG / simulator)
+│   └── pipeline.py                  # Frame processing pipeline
+├── scripts/
+│   └── train_model.py               # Synthetic/balanced RF dataset generator & trainer
+├── models/                          # Serialized joblib RF models & JSON evaluation metrics
+├── data/                            # CSV feature datasets, prediction JSON reports & PNG charts
+└── tests/
+    ├── test_crowdpulse.py           # Core math, CROWD-RISE & RF tests
+    ├── test_vision.py               # Perspective 6-zone vision & memory tests
+    ├── test_surgesense.py           # Tiled YOLO detection, NMS & zone pipeline tests
+    ├── test_predictor.py            # Multi-horizon stampede predictor tests
+    └── test_server.py               # Starlette API, CORS & live-frame endpoint tests
 ```
 
 ---
 
-## 5. Quick Start
+## 5. Quick Start (Windows PowerShell)
 
-### 1. Create Virtual Environment & Install Dependencies
+### 1. Set Up Virtual Environment & Dependencies
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### 2. Train / Verify SurgeSense Random Forest Model
+### 2. Launch Tactical Web Dashboard + Live Laptop Camera Backend
 ```powershell
-.\.venv\Scripts\python.exe scripts\train_model.py
+.\.venv\Scripts\python.exe -m uvicorn server:app --host 127.0.0.1 --port 8000
+```
+Then open `http://127.0.0.1:8000/` (or use the online GitHub Pages dashboard at `https://pranjal445588.github.io/CrowdPulse/`, which automatically connects to `http://127.0.0.1:8000` when running locally for live webcam `YOLOv8s` inference).
+
+### 3. Run Standalone SurgeSense CCTV Detection & Stampede Forecasting
+```powershell
+# Process a CCTV video into 4 synchronized tactical H.264 streams + zone CSV
+.\.venv\Scripts\python.exe surgesense_cli.py --video path\to\cctv.mp4
+
+# Run Random Forest training/CV and generate multi-horizon stampede forecasts
+.\.venv\Scripts\python.exe surgesense_predict.py --source data\surgesense_video_features.csv
 ```
 
-### 3. Launch Live CrowdPulse Dashboard
-Drop any CCTV `.mp4` clip into `videos/` or `data/` (or use the built-in Live Webcam / Simulation modes) and run:
+### 4. Run Streamlit Console (Optional Legacy UI)
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-### 4. Run Automated Test Suite
+### 5. Run Automated Test Suite
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
 ```
+Expected result: **21 passed** across `test_crowdpulse.py`, `test_vision.py`, `test_surgesense.py`, `test_predictor.py`, and `test_server.py`.
